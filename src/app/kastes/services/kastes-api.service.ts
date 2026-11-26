@@ -3,11 +3,17 @@ import { inject, Service } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { getAppParams } from 'src/app/app-params';
 import { COLORS, pluckModifiedCount } from 'src/app/interfaces';
-import { KastesJob } from 'src/app/jobs';
-import { KastesUserPreferences, Veikals, VeikalsKaste, VeikalsUpload } from 'src/app/kastes/interfaces';
-import { httpParams } from 'src/app/library';
+import { KastesJob, KastesJobSchema } from 'src/app/jobs';
+import {
+  KastesJobListSchema,
+  KastesUserPreferences,
+  Veikals,
+  VeikalsKaste,
+  VeikalsUpload,
+} from 'src/app/kastes/interfaces';
+import { httpParams, rxValidator } from 'src/app/library';
 import { z } from 'zod';
-import { KastesJobPartial } from '../interfaces';
+import { KastesJobList } from '../interfaces';
 import { AddressPackage } from '../interfaces/address-package';
 
 export const DEFAULT_USER_PREFERENCES: KastesUserPreferences = {
@@ -80,13 +86,13 @@ export class KastesApiService {
     return this.http.post<(string | number)[][]>(this.path + 'parseXlsx', form);
   }
 
-  getAllKastesJobs(filter: KastesJobFilter) {
+  getAllKastesJobs(filter: KastesJobFilter): Observable<KastesJobList[]> {
     const query = KastesJobFilterSchema.encode(filter);
-    return this.http.get<KastesJobPartial[]>(this.path + 'jobs/', httpParams(query));
+    return this.http.get(this.path + 'jobs/', httpParams(query)).pipe(rxValidator(KastesJobListSchema.array()));
   }
 
-  getOneKastesJob(jobId: number) {
-    return this.http.get<KastesJob>(this.path + 'jobs/' + jobId);
+  getOneKastesJob(jobId: number): Observable<KastesJob> {
+    return this.http.get(this.path + 'jobs/' + jobId).pipe(rxValidator(KastesJobSchema));
   }
 
   postFirestoreUpload(jobId: number) {

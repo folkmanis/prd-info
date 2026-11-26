@@ -1,29 +1,60 @@
-<div class="stages">
-  @for (control of form.controls; track $index) {
-    <mat-card [formGroup]="control">
-      <mat-card-content>
-        <div class="stage">
-          <select formControlName="productionStageId" appSelect>
-            @for (stage of productionStages(); track $index) {
-              <option [value]="stage._id">
-                {{ stage.name }}
-              </option>
-            }
-          </select>
+<mat-table [dataSource]="productProductionStages()" multiTemplateDataRows>
+  <ng-container matColumnDef="name">
+    <mat-header-cell *matHeaderCellDef>Nosaukums</mat-header-cell>
+    <mat-cell *matCellDef="let production">
+      @if (productionStages.isLoading()) {
+        <mat-progress-spinner mode="indeterminate" diameter="20" />
+      }
+      @if (productionStages.hasValue() && productionStages.value(); as stages) {
+        {{ getProductName(production.productionStageId, stages) }}
+      }
+    </mat-cell>
+  </ng-container>
 
-          <input type="number" formControlName="amount" appInput matTooltip="Daudzums vienai vienībai" />
+  <ng-container matColumnDef="fixedAmount">
+    <mat-header-cell *matHeaderCellDef>Nemainīgais daudzums</mat-header-cell>
+    <mat-cell *matCellDef="let production">{{ production.fixedAmount }}</mat-cell>
+  </ng-container>
 
-          <input type="number" formControlName="fixedAmount" appInput matTooltip="Nemainīgais daudzums" />
+  <ng-container matColumnDef="amount">
+    <mat-header-cell *matHeaderCellDef>Daudzums vienībai</mat-header-cell>
+    <mat-cell *matCellDef="let production">{{ production.amount }}</mat-cell>
+  </ng-container>
 
-          <button matIconButton class="warn" (click)="onDeleteStage($index)">
-            <mat-icon> delete_outline </mat-icon>
-          </button>
-        </div>
+  <ng-container matColumnDef="buttons">
+    <mat-header-cell *matHeaderCellDef></mat-header-cell>
+    <mat-cell *matCellDef="let production">
+      <button matIconButton type="button" (click)="onEditProductionStage(production)">
+        <mat-icon> edit </mat-icon>
+      </button>
+      <button
+        matIconButton
+        type="button"
+        class="tertiary"
+        appConfirmation
+        (appConfirmedClick)="onDeleteStage(production)"
+      >
+        <mat-icon> delete </mat-icon>
+      </button>
+    </mat-cell>
+  </ng-container>
 
-        <mat-divider />
+  <ng-container matColumnDef="materials">
+    <mat-cell *matCellDef="let production">
+      @if (materials.isLoading()) {
+        <mat-progress-spinner mode="indeterminate" diameter="20" />
+      }
+      @if (materials.hasValue() && materials.value(); as materials) {
+        <app-production-material
+          [materials]="materials"
+          [productProductionStagesMaterials]="production.materials"
+          (productProductionStagesMaterialsChange)="onSetMaterials(production, $event)"
+        />
+      }
+    </mat-cell>
+  </ng-container>
 
-        <app-production-material [formControl]="control.controls.materials" [materials]="materials()" />
-      </mat-card-content>
-    </mat-card>
-  }
-</div>
+  <mat-header-row *matHeaderRowDef="tableColumns" />
+  <mat-row *matRowDef="let row; columns: tableColumns" />
+  <mat-row *matRowDef="let row; columns: ['materials']" />
+</mat-table>

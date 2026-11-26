@@ -1,7 +1,7 @@
-import { KastesJob } from 'src/app/jobs';
+import { KastesJobSchema, KastesProductionSchema } from 'src/app/jobs';
 import { z } from 'zod';
 
-export const KastesJobPartial = KastesJob.pick({
+export const KastesJobListSchema = KastesJobSchema.pick({
   jobId: true,
   customer: true,
   name: true,
@@ -13,6 +13,6 @@ export const KastesJobPartial = KastesJob.pick({
   jobStatus: true,
 }).extend({
   custCode: z.string(),
-  production: KastesJob.shape.production.pick({ category: true }),
+  production: KastesProductionSchema,
 });
-export type KastesJobPartial = z.infer<typeof KastesJobPartial>;
+export type KastesJobList = z.infer<typeof KastesJobListSchema>;

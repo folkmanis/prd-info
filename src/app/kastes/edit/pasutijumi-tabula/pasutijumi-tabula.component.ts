@@ -6,7 +6,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { isEqual } from 'lodash-es';
 import { firstValueFrom } from 'rxjs';
 import { SimpleListContainerComponent } from 'src/app/library/simple-form';
-import { KastesJobPartial } from '../../interfaces';
+import { KastesJobList } from '../../interfaces';
 import { KastesPasutijumiService } from '../../services/kastes-pasutijumi.service';
 import { kastesPreferences } from '../../services/kastes-preferences.service';
 
@@ -26,7 +26,7 @@ export class PasutijumiTabulaComponent {
   readonly columns = ['active', 'jobId', 'name', 'receivedDate', 'dueDate'];
   readonly columnsActive = ['active', 'jobId', 'name'];
 
-  kastesJobs = signal<KastesJobPartial[]>([]);
+  kastesJobs = signal<KastesJobList[]>([]);
 
   activeJob = kastesPreferences('pasutijums');
 

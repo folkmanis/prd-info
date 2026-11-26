@@ -1,7 +1,8 @@
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { inject, Service, Signal } from '@angular/core';
+import { SchemaPath, validateHttp } from '@angular/forms/signals';
 import { isEqual } from 'lodash-es';
-import { firstValueFrom, map, Observable, of, switchMap } from 'rxjs';
+import { firstValueFrom, Observable, switchMap } from 'rxjs';
 import { getAppParams } from 'src/app/app-params';
 import { pluckDeletedCount } from 'src/app/interfaces';
 import {
@@ -14,11 +15,11 @@ import {
   rxId,
   rxValidator,
   validateAsync,
-  validateId,
   ValidationResult,
   ValidationResultSchema,
   validatorFn,
 } from 'src/app/library';
+import { GeneralSetupModel } from '../route-sheet-edit/general-setup/general-setup.model.service';
 import {
   CalculatedDistance,
   CalculatedDistanceSchema,
@@ -39,8 +40,6 @@ import {
   TransportationCustomer,
   TransportationCustomerSchema,
 } from '../schemas';
-import { SchemaPath, validateHttp } from '@angular/forms/signals';
-import { GeneralSetupModel } from '../route-sheet-edit/general-setup/general-setup.model.service';
 import { RouteSheetValidationQuerySchema } from '../schemas/route-sheet-validation-query.schema';
 
 @Service()

@@ -1,27 +1,29 @@
 import { inject, Service, Signal } from '@angular/core';
 import {
   CustomerProduct,
-  NewProduct,
+  ProductCreate,
   Product,
-  ProductPartial,
+  ProductList,
   ProductProductionStage,
   ProductProductionStageMaterial,
   ProductUpdate,
+  ProductsFilter,
 } from 'src/app/interfaces';
-import { ProductsApiService, ProductsFilter } from 'src/app/services/prd-api/products-api.service';
+import { ProductsApiService } from 'src/app/services/prd-api/products-api.service';
 import { assertNotNull, FilterInput, toFilterSignal } from '../library';
 import { HttpResourceRef } from '@angular/common/http';
 import { catchError, Observable, of } from 'rxjs';
+import { SchemaPath } from '@angular/forms/signals';
 
 @Service()
 export class ProductsService {
   private api = inject(ProductsApiService);
 
-  getProductsResource(filterSignal?: FilterInput<ProductsFilter>) {
+  getProductsResource(filterSignal?: FilterInput<ProductsFilter>): HttpResourceRef<ProductList[]> {
     return this.api.productsResource(toFilterSignal(filterSignal));
   }
 
-  getProducts(filter: ProductsFilter = {}): Observable<ProductPartial[]> {
+  getProducts(filter: ProductsFilter = {}): Observable<ProductList[]> {
     return this.api.getProducts(filter);
   }
 
@@ -45,7 +47,7 @@ export class ProductsService {
     return this.api.productsCustomer(customer).pipe(catchError(() => of([] as CustomerProduct[])));
   }
 
-  productsCustomerResource(name: Signal<string | undefined>) {
+  productsCustomerResource(name: Signal<string | undefined>): HttpResourceRef<CustomerProduct[] | undefined> {
     return this.api.productsCustomerResource(name);
   }
 
@@ -53,13 +55,8 @@ export class ProductsService {
     return this.api.productionStages(product);
   }
 
-  async validate<K extends keyof Product>(key: K, value: Product[K]): Promise<boolean> {
-    try {
-      const values = await this.api.validatorData(key);
-      return !values.includes(value);
-    } catch (error) {
-      return false;
-    }
+  validate<K extends keyof Pick<Product, 'name'>>(schemaPath: SchemaPath<Product[K]>, key: K): void {
+    this.api.validateProperty(schemaPath, key);
   }
 
   updateProduct(id: string, update: ProductUpdate): Promise<Product> {
@@ -67,18 +64,16 @@ export class ProductsService {
     return this.api.updateOne(id, update);
   }
 
-  insertProduct(prod: NewProduct): Promise<Product> {
+  insertProduct(prod: ProductCreate): Promise<Product> {
     return this.api.insertOne(prod);
   }
 
-  newProduct(): NewProduct {
+  newProduct(): ProductCreate {
     return {
       inactive: false,
       category: '',
       name: '',
       units: '',
-      paytraqId: null,
-      description: null,
       prices: [],
       productionStages: [],
     };

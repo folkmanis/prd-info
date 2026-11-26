@@ -1,15 +1,15 @@
-<mat-card [class.disabled]="productsControl.disabled">
+<mat-card [class.disabled]="form()().disabled()">
   <mat-card-header>
     <mat-card-subtitle> Preces </mat-card-subtitle>
   </mat-card-header>
 
   <mat-card-content>
-    @for (control of productsControl.controls; track $index) {
+    @for (control of form(); track $index) {
       <app-repro-product
         (remove)="onRemoveProduct($index)"
         [customerProducts]="customerProducts()"
         [showPrices]="showPrices()"
-        [formControl]="productsControl.controls[$index]"
+        [form]="control"
       />
       <mat-divider />
     }
@@ -17,9 +17,10 @@
 
   <mat-card-actions>
     <button
+      type="button"
       matIconButton
       (click)="onAddProduct()"
-      [disabled]="productsControl.disabled || productsControl.invalid"
+      [disabled]="form()().disabled() || form()().invalid()"
       matTooltip="Ctrl +"
       appKeyPress="ctrlPlus"
     >

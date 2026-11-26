@@ -1,129 +1,123 @@
-<app-simple-form-container
-  buttons
-  [status]="form.status"
-  [isChanges]="changes()"
-  (save)="onSave()"
-  (resetForm)="onReset()"
->
-  <form [formGroup]="form">
-    <div class="headline-medium">
-      @if (id() === null || id() === undefined) {
-        <!-- Nosaukums labojams -->
-        <mat-form-field>
-          <mat-label>Nosaukums</mat-label>
-          <input matInput formControlName="name" required />
-          @if (form.controls.name.hasError('required')) {
-            <mat-error> Jānorāda obligāti </mat-error>
-          }
-          @if (form.controls.name.hasError('occupied')) {
-            <mat-error> Nosaukums {{ form.controls.name.getError('occupied') }} jau aizņemts! </mat-error>
-          }
-        </mat-form-field>
-      } @else {
-        <!-- Nosaukums nelabojams -->
-        {{ form.controls.name.value }}
+<app-simple-content-container>
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title> {{ product().name }} </mat-card-title>
+      <!-- Kategorija -->
+      <mat-card-subtitle>
+        @if (category(); as c) {
+          {{ c.description }}
+        }
+      </mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <!-- Mērvienības -->
+      <section>
+        @if (unit(); as u) {
+          <span id="units"> Mērvienības: {{ u.description }}</span>
+        }
+      </section>
+      <!-- Neaktīvs -->
+      @if (product().inactive) {
+        <span id="inactive"> Neaktīvs </span>
       }
-    </div>
+      <section></section>
+      <!-- Apraksts -->
+      <section>
+        {{ product().description }}
+      </section>
+    </mat-card-content>
 
-    <mat-accordion multi>
-      <mat-expansion-panel expanded hideToggle>
-        <mat-expansion-panel-header>
-          <mat-panel-title> Pamatinformācija </mat-panel-title>
-        </mat-expansion-panel-header>
+    <mat-card-actions>
+      <button matButton="outlined" type="button" [showProgress]="busy()" (click)="onEdit()" [disabled]="busy()">
+        Labot
+        <app-pending-suffix progressIndicator />
+      </button>
+    </mat-card-actions>
+  </mat-card>
 
-        <!-- Kategorija -->
-        <section>
-          <mat-form-field>
-            <mat-label>Kategorija</mat-label>
-            <mat-select formControlName="category" required>
-              @for (category of categories(); track category.category) {
-                <mat-option [value]="category.category">
-                  {{ category.description }}
-                </mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </section>
-        <!-- Mērvienības -->
-        <section>
-          <mat-form-field>
-            <mat-label>Mērvienības</mat-label>
-            <mat-select formControlName="units" required>
-              @for (unit of units(); track unit.shortName) {
-                @if (unit.disabled === false) {
-                  <mat-option [value]="unit.shortName"> {{ unit.shortName }} ({{ unit.description }}) </mat-option>
-                }
-              }
-            </mat-select>
-          </mat-form-field>
-        </section>
-        <!-- Neaktīvs -->
-        <section>
-          <mat-checkbox formControlName="inactive"> Neaktīvs </mat-checkbox>
-        </section>
-        <!-- Apraksts -->
-        <section>
-          <mat-form-field>
-            <mat-label>Papildus apraksts</mat-label>
-            <textarea matInput matAutosize formControlName="description"></textarea>
-          </mat-form-field>
-        </section>
-      </mat-expansion-panel>
+  <!-- Cenas -->
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title> Pārdošanas cenas </mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <!-- Cenu tabula -->
+      <section>
+        <app-product-prices
+          [prices]="product().prices"
+          (pricesChange)="onUpdate({ prices: $event })"
+          [units]="product().units"
+          #pricesComponent
+        />
+      </section>
 
-      <!-- Prices -->
-      <mat-expansion-panel expanded>
-        <mat-expansion-panel-header>
-          <mat-panel-title> Pārdošanas cenas </mat-panel-title>
-        </mat-expansion-panel-header>
+      <mat-card-actions>
+        <button matMiniFab (click)="pricesComponent.addPrice()" [disabled]="busy()">
+          <mat-icon> add </mat-icon>
+        </button>
+      </mat-card-actions>
+    </mat-card-content>
+  </mat-card>
 
-        <!-- Cenu tabula -->
-        <section>
-          <app-product-prices formControlName="prices" [customers]="customers.value()" #prices />
-        </section>
+  <!-- Paytraq -->
+  <mat-expansion-panel>
+    @let paytraqId = product().paytraqId;
+    <mat-expansion-panel-header>
+      <mat-panel-title> PayTraq savienojums </mat-panel-title>
+      <mat-panel-description>
+        @if (paytraqId) {
+          {{ paytraqId }}
+        }
+      </mat-panel-description>
+    </mat-expansion-panel-header>
 
-        <mat-action-row>
-          <button matMiniFab (click)="prices.addPrice()" [disabled]="form.invalid">
-            <mat-icon> add </mat-icon>
+    <ng-template matExpansionPanelContent>
+      <app-paytraq-product
+        #paytraqProductComponent
+        [productName]="product().name"
+        [paytraqId]="paytraqId"
+        (paytraqIdChange)="onUpdate({ paytraqId: $event })"
+      />
+      <mat-action-row>
+        @if (paytraqId) {
+          <button matButton="outlined" type="button" (click)="paytraqProductComponent.onChangeValue()">Mainīt</button>
+          <button
+            matButton="text"
+            type="button"
+            class="tertiary"
+            appConfirmation="delete"
+            (appConfirmedClick)="paytraqProductComponent.onClearValue()"
+            [disabled]="busy()"
+          >
+            Atvienot
           </button>
-        </mat-action-row>
-      </mat-expansion-panel>
+        } @else {
+          <button matButton="outlined" type="button" (click)="paytraqProductComponent.onSetValue()" [disabled]="busy()">
+            Pievienot
+          </button>
+        }
+      </mat-action-row>
+    </ng-template>
+  </mat-expansion-panel>
 
-      <!-- Paytraq -->
-      <mat-expansion-panel #paytraqPanel [disabled]="paytraqEnabled() === false">
-        <mat-expansion-panel-header>
-          <mat-panel-title> Paytraq savienojums </mat-panel-title>
-          <mat-panel-description>
-            @if (form.value.paytraqId; as id) {
-              {{ id }}
-            }
-          </mat-panel-description>
-        </mat-expansion-panel-header>
+  <!-- Ražošanas procesi -->
+  <mat-expansion-panel>
+    <mat-expansion-panel-header>
+      <mat-panel-title> Ražošanas procesi </mat-panel-title>
+    </mat-expansion-panel-header>
 
-        <app-paytraq-product formControlName="paytraqId" [productName]="form.value.name ?? ''"> </app-paytraq-product>
-      </mat-expansion-panel>
+    <ng-template matExpansionPanelContent>
+      <app-product-production
+        [productProductionStages]="product().productionStages ?? []"
+        (productProductionStagesChange)="onUpdate({ productionStages: $event })"
+        #production
+      />
 
-      @if (materials.hasValue() && productionStages.hasValue()) {
-        <mat-expansion-panel>
-          <mat-expansion-panel-header>
-            <mat-panel-title> Ražošanas procesi </mat-panel-title>
-          </mat-expansion-panel-header>
-
-          <section>
-            <app-product-production
-              formControlName="productionStages"
-              [materials]="materials.value()"
-              [productionStages]="productionStages.value()"
-              #production
-            />
-          </section>
-
-          <mat-action-row>
-            <button matMiniFab (click)="production.onNewProductionStage()" [disabled]="!form.valid">
-              <mat-icon> add </mat-icon>
-            </button>
-          </mat-action-row>
-        </mat-expansion-panel>
-      }
-    </mat-accordion>
-  </form>
-</app-simple-form-container>
+      <mat-action-row>
+        <button matMiniFab (click)="production.onNewProductionStage()" [disabled]="busy()">
+          <mat-icon> add </mat-icon>
+        </button>
+      </mat-action-row>
+    </ng-template>
+  </mat-expansion-panel>
+</app-simple-content-container>

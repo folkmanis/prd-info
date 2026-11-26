@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
-import { CustomerList, ProductPartial } from 'src/app/interfaces';
+import { CustomerList, ProductList } from 'src/app/interfaces';
 import { ScrollTopDirective } from 'src/app/library/scroll-to-top/scroll-top.directive';
 import { JobFilter } from '../interfaces';
 import { JobsUserPreferencesService } from '../services/jobs-user-preferences.service';
@@ -33,7 +33,7 @@ export class QuickCreateComponent {
 
   protected jobs = inject(QuickCreateService).jobsResource(this.#filter);
 
-  products = input.required<ProductPartial[]>();
+  products = input.required<ProductList[]>();
   customers = input.required<CustomerList[]>();
 
   initialJob = computed(() => this.#preferences()?.quickCreateJob);

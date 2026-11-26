@@ -3,10 +3,9 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Job, JobService, JobsWithoutInvoicesTotals } from 'src/app/jobs';
+import { JobBulkUpdate, JobListUnwinded, JobService, JobsWithoutInvoicesTotals } from 'src/app/jobs';
 import { navigateRelative } from 'src/app/library/navigation';
 import { CustomerSelectorComponent } from './customer-selector/customer-selector.component';
-import { JobData } from './interfaces';
 import { JobPricesTableComponent } from './job-prices-table/job-prices-table.component';
 
 const updateMessage = (n: number) => `Izmainīti ${n} ieraksti.`;
@@ -25,11 +24,11 @@ export class JobPricesComponent {
   customer = input<string>();
   customerWithDefault = computed(() => this.customer() ?? '');
 
-  jobs = input([] as JobData[]);
+  jobs = input<JobListUnwinded[]>([]);
 
   customers = input([] as JobsWithoutInvoicesTotals[]);
 
-  jobUpdate = signal<Partial<Job>[]>([]);
+  jobUpdate = signal<JobBulkUpdate[]>([]);
 
   saveEnabled = computed(() => this.jobUpdate().length > 0);
 
@@ -37,7 +36,7 @@ export class JobPricesComponent {
     this.navigate([], { queryParams: { customer } });
   }
 
-  onJobsSelected(value: Partial<Job>[]) {
+  onJobsSelected(value: JobBulkUpdate[]) {
     this.jobUpdate.set(value);
   }
 

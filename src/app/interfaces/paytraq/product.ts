@@ -1,29 +1,38 @@
-import { TimeStamps } from './timestamps';
+import { z } from 'zod';
+import { TimeStampsSchema } from './timestamps';
 
-export interface PaytraqProducts {
-  product: PaytraqProduct[];
-}
+const UnitSchema = z.object({
+  unitID: z.number(),
+  unitName: z.string(),
+});
+export type Unit = z.infer<typeof UnitSchema>;
 
-export interface PaytraqProduct {
-  itemID: number;
-  name: string;
-  unit: Unit;
-  hasImage: boolean;
-  status: number;
-  type: number;
-  orderLeadTime: number;
-  group: Group;
-  hasLots: boolean;
-  // taxKeys: TaxKeysOrAccounts;
-  // accounts: TaxKeysOrAccounts;
-  timeStamps: TimeStamps;
-}
-export interface Unit {
-  unitID: number;
-  unitName: string;
-}
-export interface Group {
-  groupID: number;
-  groupName: string;
-}
-// export interface TaxKeysOrAccounts {}
+const GroupSchema = z.object({
+  groupID: z.number(),
+  groupName: z.string(),
+});
+export type Group = z.infer<typeof GroupSchema>;
+
+const PaytraqProductItemSchema = z.object({
+  itemID: z.number(),
+  name: z.string(),
+  unit: UnitSchema,
+  hasImage: z.boolean(),
+  status: z.number(),
+  type: z.number(),
+  orderLeadTime: z.number(),
+  group: GroupSchema,
+  hasLots: z.boolean(),
+  timeStamps: TimeStampsSchema,
+});
+export type PaytraqProductItem = z.infer<typeof PaytraqProductItemSchema>;
+
+export const PaytraqProductSchema = z.object({
+  product: PaytraqProductItemSchema,
+});
+export type PaytraqProduct = z.infer<typeof PaytraqProductSchema>;
+
+export const PaytraqProductsSchema = z.object({
+  products: z.object({ product: PaytraqProductItemSchema.array() }).optional(),
+});
+export type PaytraqProducts = z.infer<typeof PaytraqProductsSchema>;

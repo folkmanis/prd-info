@@ -1,10 +1,10 @@
 import { inject } from '@angular/core';
 import { ResolveFn } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { CustomerProduct } from 'src/app/interfaces';
-import { JobFilter, JobService, JobUnwindedPartial } from 'src/app/jobs';
+import { JobFilter, JobListUnwinded, JobService } from 'src/app/jobs';
 import { ProductsService } from 'src/app/services/products.service';
 import { JobData, JobWithUpdate } from './interfaces';
-import { firstValueFrom } from 'rxjs';
 
 export const resolveJobData: ResolveFn<JobData[]> = async (route) => {
   const jobService = inject(JobService);
@@ -32,7 +32,7 @@ export const resolveJobData: ResolveFn<JobData[]> = async (route) => {
     .map((job) => addColumnData(job));
 };
 
-function addProductPrice(job: JobUnwindedPartial, cProducts: CustomerProduct[]): JobWithUpdate {
+function addProductPrice(job: JobListUnwinded, cProducts: CustomerProduct[]): JobWithUpdate {
   const product = job.products;
   if (cProducts.length === 0 && !product?.price) {
     return job;

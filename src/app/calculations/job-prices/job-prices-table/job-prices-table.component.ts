@@ -8,10 +8,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { Job } from 'src/app/jobs';
+import { Job, JobListUnwinded } from 'src/app/jobs';
 import { ScrollTopDirective } from 'src/app/library/scroll-to-top/scroll-top.directive';
 import { ViewSizeDirective } from 'src/app/library/view-size';
-import { COLUMNS, COLUMNS_SMALL, JobData, JobWithUpdate } from '../interfaces';
+import { COLUMNS, COLUMNS_SMALL, JobWithUpdate } from '../interfaces';
 
 @Component({
   selector: 'app-job-prices-table',
@@ -29,9 +29,9 @@ import { COLUMNS, COLUMNS_SMALL, JobData, JobWithUpdate } from '../interfaces';
   hostDirectives: [ScrollTopDirective],
 })
 export class JobPricesTableComponent {
-  jobs = input([] as JobData[]);
+  jobs = input<JobListUnwinded[]>([]);
 
-  selection = new SelectionModel<JobData>(true, [], true);
+  selection = new SelectionModel<JobListUnwinded>(true, [], true);
 
   jobChange = outputFromObservable(
     this.selection.changed.pipe(
@@ -40,7 +40,7 @@ export class JobPricesTableComponent {
     ),
   );
 
-  trackByFn = (_: number, item: JobData) => `${item.jobId}-${item.productsIdx}`;
+  trackByFn = (_: number, item: JobListUnwinded) => `${item.jobId}-${item.productsIdx}`;
 
   col = COLUMNS;
   colSmall = COLUMNS_SMALL;

@@ -7,3 +7,21 @@ mat-form-field {
   display: flex;
   margin-top: 16px;
 }
+
+mat-card,
+mat-expansion-panel {
+  margin: 16px;
+
+  &:first-of-type {
+    margin-block-start: 0;
+  }
+}
+
+#inactive,
+#units {
+  font: var(--mat-sys-body-large);
+}
+
+#inactive {
+  color: var(--mat-sys-tertiary);
+}

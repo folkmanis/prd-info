@@ -13,7 +13,13 @@ import { MAT_DATE_LOCALE } from '@angular/material/core';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { MAT_SNACK_BAR_DEFAULT_OPTIONS } from '@angular/material/snack-bar';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { provideRouter, TitleStrategy, withComponentInputBinding, withRouterConfig } from '@angular/router';
+import {
+  provideRouter,
+  TitleStrategy,
+  withComponentInputBinding,
+  withRouterConfig,
+  withRouterResources,
+} from '@angular/router';
 import { lv } from 'date-fns/locale';
 import { APP_ROUTES } from './app/app-routes';
 import { AppComponent } from './app/app.component';
@@ -52,6 +58,7 @@ bootstrapApplication(AppComponent, {
     provideRouter(
       APP_ROUTES,
       withComponentInputBinding(),
+      withRouterResources(),
       withRouterConfig({ onSameUrlNavigation: 'reload', paramsInheritanceStrategy: 'always' }),
     ),
     provideHttpClient(withInterceptors(httpInterceptors)),

@@ -1,33 +1,7 @@
-.stages {
-    margin: 16px 0;
-
-    mat-card {
-        margin-bottom: 16px;
-    }
+.mat-column-name {
+    flex: 3;
 }
 
-.stage-container {
-    padding-bottom: 8px;
-    margin-bottom: 8px;
-}
-
-.stage {
-    display: flex;
-    align-items: center;
-
-    &>* {
-        margin: 0px 8px;
-    }
-
-    & select[formControlName="productionStageId"] {
-        flex: 1;
-    }
-}
-
-input[type="number"] {
-    max-width: 4em;
-}
-
-app-production-material {
-    margin: 8px 16px 8px 36px;
+.mat-column-buttons {
+    flex: 0 96px
 }

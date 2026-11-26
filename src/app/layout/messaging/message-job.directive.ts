@@ -9,6 +9,7 @@ import { notNullOrThrow } from 'src/app/library';
 import { JobMessageData, Message, MessageFtpUser } from './interfaces';
 import { MessagingService } from './services/messaging.service';
 import { firstValueFrom } from 'rxjs';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 export interface UserFile {
   name: string;
@@ -29,6 +30,7 @@ export class MessageJobDirective {
   #reproJobService = inject(ReproJobService);
   #uploadRefService = inject(UploadRefService);
   #filesService = inject(JobFilesService);
+  #snack = inject(MatSnackBar);
 
   message = input<Message | null>(null, { alias: 'appMessageJob' });
 
@@ -53,8 +55,7 @@ export class MessageJobDirective {
         });
         await this.#router.navigate(['/', 'jobs', 'repro', 'new']);
       } else {
-        // eslint-disable-next-line no-console
-        console.error(`File missing: ${name}`);
+        this.#snack.open(`Fails nav atrasts: ${name}`, 'OK');
       }
     }
   }

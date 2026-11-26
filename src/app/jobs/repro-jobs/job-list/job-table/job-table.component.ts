@@ -6,14 +6,15 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { JobPartial } from 'src/app/jobs/interfaces';
+import { Job, JobList, JobUpdate } from 'src/app/jobs/interfaces';
 import { CopyJobIdAndNameDirective } from 'src/app/library';
 import { RouterLinkWithReturnDirective } from 'src/app/library/navigation';
 import { ScrollTopDirective } from 'src/app/library/scroll-to-top/scroll-top.directive';
 import { ViewSizeDirective } from 'src/app/library/view-size';
 import { JobsData } from '../../../services/job-list.service';
-import { PartialJob } from '../../services/repro-job.service';
 import { CopyFolderPathDirective } from './copy-folder-path.directive';
+
+export type JobStatusUpdateFromTable = Pick<JobUpdate, 'jobStatus'> & Pick<Job, 'jobId'>;
 
 @Component({
   selector: 'app-job-table',
@@ -45,13 +46,13 @@ export class JobTableComponent {
 
   scrollTopVisible = computed(() => this.scroll().visible());
 
-  jobs = input.required<JobsData<JobPartial>>();
+  jobs = input.required<JobsData<JobList>>();
 
   highlitedJobId = input<string | null | undefined>(null);
 
-  jobChange = output<PartialJob>();
+  jobChange = output<JobStatusUpdateFromTable>();
 
-  protected hasProduct(job?: JobPartial, productName?: string | null | undefined): boolean {
+  protected hasProduct(job?: JobList, productName?: string | null | undefined): boolean {
     return !!job?.products?.some((product) => product.name === productName);
   }
 

@@ -1,35 +1,43 @@
-<div class="materials-container">
-  @for (control of form.controls; track $index) {
-    <div class="material" [formGroup]="control">
-      <select formControlName="materialId" appSelect>
-        @for (mat of materials(); track mat._id) {
-          <option [value]="mat._id">
-            {{ mat.name }}
-          </option>
-        }
-      </select>
-
-      <div class="number-input">
-        <input type="number" appInput formControlName="amount" matTooltip="Daudzums vienai vienībai" />
-        <span *appMaterialUnits="let unit of materials(); id: control.value.materialId ?? null">
-          {{ unit }}
-        </span>
-      </div>
-
-      <div class="number-input">
-        <input type="number" appInput formControlName="fixedAmount" matTooltip="Nemainīgais daudzums" />
-        <span *appMaterialUnits="let unit of materials(); id: control.value.materialId ?? null">
-          {{ unit }}
-        </span>
-      </div>
-
-      <button matIconButton class="warn" (click)="onDeleteMaterial($index)">
-        <mat-icon> delete_outline </mat-icon>
-      </button>
-    </div>
-  }
+@let materialsList = materials();
+<div id="buttons">
+  <button matMiniFab (click)="onNewMaterial()">
+    <mat-icon> add </mat-icon>
+  </button>
 </div>
-
 <div>
-  <button matButton (click)="onNewMaterial()" [disabled]="form.valid === false">Pievienot materiālu</button>
+  <mat-table [dataSource]="productProductionStagesMaterials()">
+    <ng-container matColumnDef="name">
+      <mat-cell *matCellDef="let item">
+        @let material = getMaterial(item.materialId, materialsList);
+        {{ material?.name }}
+      </mat-cell>
+    </ng-container>
+
+    <ng-container matColumnDef="amount">
+      <mat-cell *matCellDef="let item">
+        @let material = getMaterial(item.materialId, materialsList);
+        {{ item.amount }}&nbsp;{{ material?.units }}
+      </mat-cell>
+    </ng-container>
+
+    <ng-container matColumnDef="fixedAmount">
+      <mat-cell *matCellDef="let item">
+        @let material = getMaterial(item.materialId, materialsList);
+        {{ item.fixedAmount }}&nbsp;{{ material?.units }}
+      </mat-cell>
+    </ng-container>
+
+    <ng-container matColumnDef="buttons">
+      <mat-cell *matCellDef="let item">
+        <button matIconButton (click)="onEditMaterial(item)">
+          <mat-icon> edit </mat-icon>
+        </button>
+        <button matIconButton class="tertiary" (click)="onDeleteMaterial(item)">
+          <mat-icon> delete </mat-icon>
+        </button>
+      </mat-cell>
+    </ng-container>
+
+    <mat-row *matRowDef="let row; columns: tableColumns" />
+  </mat-table>
 </div>

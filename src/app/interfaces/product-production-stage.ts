@@ -1,16 +1,16 @@
 import { z } from 'zod';
 
-export const ProductProductionStageMaterial = z.object({
+export const ProductProductionStageMaterialSchema = z.object({
   materialId: z.string(),
   amount: z.number(),
   fixedAmount: z.number(),
 });
-export type ProductProductionStageMaterial = z.infer<typeof ProductProductionStageMaterial>;
+export type ProductProductionStageMaterial = z.infer<typeof ProductProductionStageMaterialSchema>;
 
-export const ProductProductionStage = z.object({
+export const ProductProductionStageSchema = z.object({
   productionStageId: z.string(),
   amount: z.number(),
   fixedAmount: z.number(),
-  materials: z.array(ProductProductionStageMaterial),
+  materials: z.array(ProductProductionStageMaterialSchema),
 });
-export type ProductProductionStage = z.infer<typeof ProductProductionStage>;
+export type ProductProductionStage = z.infer<typeof ProductProductionStageSchema>;

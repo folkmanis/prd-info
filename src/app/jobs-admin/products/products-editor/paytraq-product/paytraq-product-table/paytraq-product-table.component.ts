@@ -1,6 +1,6 @@
 import { Component, input, output } from '@angular/core';
 import { MatTableModule } from '@angular/material/table';
-import { PaytraqProduct } from 'src/app/interfaces/paytraq';
+import { PaytraqProductItem } from 'src/app/interfaces/paytraq';
 
 @Component({
   selector: 'app-paytraq-product-table',
@@ -9,9 +9,9 @@ import { PaytraqProduct } from 'src/app/interfaces/paytraq';
   imports: [MatTableModule],
 })
 export class PaytraqProductTableComponent {
-  products = input<PaytraqProduct[]>([]);
+  products = input<PaytraqProductItem[]>([]);
 
-  productSelected = output<PaytraqProduct>();
+  productSelected = output<PaytraqProductItem>();
 
-  displayedColumns: (keyof PaytraqProduct)[] = ['itemID', 'name'];
+  protected displayedColumns: (keyof PaytraqProductItem)[] = ['itemID', 'name'];
 }

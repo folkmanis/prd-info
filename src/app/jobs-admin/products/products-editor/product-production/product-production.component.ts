@@ -1,132 +1,80 @@
-import { ChangeDetectorRef, Component, inject, input } from '@angular/core';
+import { Component, inject, model } from '@angular/core';
+import { MatIconButton } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIcon } from '@angular/material/icon';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { MatTableModule } from '@angular/material/table';
+import { firstValueFrom } from 'rxjs';
+import { ProductionStageList } from 'src/app/interfaces';
+import { ProductProductionStage, ProductProductionStageMaterial } from 'src/app/interfaces/product-production-stage';
+import { MaterialsService } from 'src/app/jobs-admin/materials/services/materials.service';
+import { ProductionStagesService } from 'src/app/jobs-admin/production-stages/services/production-stages.service';
+import { ConfirmationDirective } from 'src/app/library';
 import {
-  ControlValueAccessor,
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  NG_VALIDATORS,
-  NG_VALUE_ACCESSOR,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validator,
-  Validators,
-} from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatIconModule } from '@angular/material/icon';
-import { MatTooltip } from '@angular/material/tooltip';
-import { MaterialList, ProductionStageList } from 'src/app/interfaces';
-import { ProductProductionStage } from 'src/app/interfaces/product-production-stage';
-import { SelectDirective } from 'src/app/library/directives/select.directive';
-import { ProductsService } from 'src/app/services';
+  ProductionEditDialogComponent,
+  ProductionEditDialogData,
+} from './production-edit-dialog/production-edit-dialog.component';
 import { ProductionMaterialComponent } from './production-material/production-material.component';
-
-type ProductProductionStageControlType = FormGroup<{
-  [key in keyof ProductProductionStage]: FormControl<ProductProductionStage[key]>;
-}>;
 
 @Component({
   selector: 'app-product-production',
   templateUrl: './product-production.component.html',
   styleUrls: ['./product-production.component.scss'],
   imports: [
-    ReactiveFormsModule,
+    MatTableModule,
     ProductionMaterialComponent,
-    SelectDirective,
-    MatDividerModule,
-    MatCardModule,
-    MatIconModule,
-    MatButtonModule,
-    MatTooltip,
-  ],
-  providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: ProductProductionComponent,
-      multi: true,
-    },
-    {
-      provide: NG_VALIDATORS,
-      useExisting: ProductProductionComponent,
-      multi: true,
-    },
+    MatIconButton,
+    MatIcon,
+    MatProgressSpinner,
+    ConfirmationDirective,
   ],
 })
-export class ProductProductionComponent implements ControlValueAccessor, Validator {
-  #chDetector = inject(ChangeDetectorRef);
+export class ProductProductionComponent {
+  #dialog = inject(MatDialog);
+  protected materials = inject(MaterialsService).getMaterialsResource().asReadonly();
+  protected productionStages = inject(ProductionStagesService).getProductionStagesResource().asReadonly();
 
-  #fb = inject(FormBuilder);
-  #productsService = inject(ProductsService);
+  productProductionStages = model.required<ProductProductionStage[]>();
 
-  form = this.#fb.array<ProductProductionStageControlType>([]);
+  protected tableColumns = ['name', 'amount', 'fixedAmount', 'buttons'];
 
-  materials = input<MaterialList[]>([]);
-  productionStages = input<ProductionStageList[]>([]);
+  protected getProductName = (id: string, stages: ProductionStageList[]) =>
+    stages.find((s) => s._id === id)?.name ?? 'Deleted';
 
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  onTouched: () => void = () => {};
-
-  writeValue(obj: ProductProductionStage[]): void {
-    this.setProductionStages(obj);
+  onDeleteStage(stage: ProductProductionStage) {
+    this.productProductionStages.update((st) => st.filter((s) => s !== stage));
   }
 
-  registerOnChange(fn: (value: Partial<ProductProductionStage>[]) => void): void {
-    this.form.valueChanges.subscribe(fn);
+  onSetMaterials(stage: ProductProductionStage, materials: ProductProductionStageMaterial[]) {
+    this.productProductionStages.update((st) => st.map((s) => (s === stage ? { ...s, materials } : s)));
   }
 
-  registerOnTouched(fn: () => void): void {
-    this.onTouched = fn;
-  }
-
-  setDisabledState(isDisabled: boolean): void {
-    if (isDisabled) {
-      this.form.disable({ emitEvent: false });
-    } else {
-      this.form.enable({ emitEvent: false });
+  async onNewProductionStage() {
+    const dialogData: ProductionEditDialogData = {
+      productionStage: {
+        productionStageId: '',
+        amount: NaN,
+        fixedAmount: NaN,
+        materials: [],
+      },
+      stagesRef: this.productionStages,
+    };
+    const dialogRef = this.#dialog.open(ProductionEditDialogComponent, { data: dialogData });
+    const result: ProductProductionStage | undefined = await firstValueFrom(dialogRef.afterClosed());
+    if (result) {
+      this.productProductionStages.update((st) => st.concat(result));
     }
   }
 
-  validate(): ValidationErrors | null {
-    if (this.form.valid) {
-      return null;
-    } else {
-      return {
-        materials: this.form.controls.filter((control) => !control.valid).map((controls) => controls.errors),
-      };
+  async onEditProductionStage(stage: ProductProductionStage) {
+    const dialogData: ProductionEditDialogData = {
+      productionStage: stage,
+      stagesRef: this.productionStages,
+    };
+    const dialogRef = this.#dialog.open(ProductionEditDialogComponent, { data: dialogData });
+    const result: ProductProductionStage | undefined = await firstValueFrom(dialogRef.afterClosed());
+    if (result) {
+      this.productProductionStages.update((st) => st.map((s) => (s === stage ? result : s)));
     }
-  }
-
-  onDeleteStage(idx: number) {
-    this.form.removeAt(idx);
-    this.#chDetector.markForCheck();
-  }
-
-  onNewProductionStage(): void {
-    this.form.push(this.stageControl());
-    this.#chDetector.markForCheck();
-  }
-
-  private setProductionStages(stages?: ProductProductionStage[]): void {
-    stages = stages instanceof Array ? stages : [];
-
-    if (stages.length === this.form.length) {
-      this.form.patchValue(stages);
-    } else {
-      this.form.clear({ emitEvent: false });
-      stages.forEach((st) => this.form.push(this.stageControl(st), { emitEvent: false }));
-      this.#chDetector.markForCheck();
-    }
-  }
-
-  private stageControl(
-    stage: ProductProductionStage = this.#productsService.newProductProductionStage(),
-  ): ProductProductionStageControlType {
-    return this.#fb.nonNullable.group({
-      productionStageId: [stage.productionStageId, [Validators.required]],
-      amount: [stage.amount],
-      fixedAmount: [stage.fixedAmount],
-      materials: [stage.materials],
-    });
   }
 }

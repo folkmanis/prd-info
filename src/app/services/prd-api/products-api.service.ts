@@ -1,47 +1,45 @@
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { inject, Service, Signal } from '@angular/core';
+import { SchemaPath } from '@angular/forms/signals';
 import { isEqual } from 'lodash-es';
 import { firstValueFrom, map, Observable } from 'rxjs';
 import { getAppParams } from 'src/app/app-params';
 import {
-  CustomerProductSchema,
   CustomerProduct,
+  CustomerProductSchema,
   pluckDeletedCount,
   Product,
-  ProductPartial,
+  ProductCreate,
+  ProductCreateSchema,
+  ProductList,
+  ProductListSchema,
   ProductProductionStage,
+  ProductProductionStageSchema,
   ProductSchema,
+  ProductsFilter,
+  ProductsFilterSchema,
+  ProductUpdate,
+  ProductUpdateSchema,
 } from 'src/app/interfaces';
-import { httpFilterSignal, optionalString, stringToInt, validatorFn } from 'src/app/library';
+import { httpFilterSignal, validatePropertyHttp, validatorFn } from 'src/app/library';
 import { cacheable, httpResponseRequest } from 'src/app/library/http';
-import { z } from 'zod';
-
-const ProductsFilterSchema = z
-  .object({
-    name: optionalString,
-    start: stringToInt,
-    limit: stringToInt,
-    disabled: z.stringbool(),
-  })
-  .partial();
-export type ProductsFilter = z.infer<typeof ProductsFilterSchema>;
 
 @Service()
 export class ProductsApiService {
   readonly #path = getAppParams('apiPath') + 'products/';
   #http = inject(HttpClient);
 
-  productsResource(filter: Signal<ProductsFilter | undefined>): HttpResourceRef<ProductPartial[]> {
+  productsResource(filter: Signal<ProductsFilter | undefined>): HttpResourceRef<ProductList[]> {
     const query = httpFilterSignal(ProductsFilterSchema, filter);
 
     return httpResource(() => httpResponseRequest(this.#path, query().cacheable()), {
       defaultValue: [],
-      parse: validatorFn(ProductSchema.array()),
+      parse: validatorFn(ProductListSchema.array()),
       equal: isEqual,
     });
   }
 
-  productResource(id: Signal<ProductsFilter | undefined>): HttpResourceRef<Product | undefined> {
+  productResource(id: Signal<string | undefined>): HttpResourceRef<Product | undefined> {
     return httpResource(() => (id() ? httpResponseRequest(this.#path + id()) : undefined), {
       parse: validatorFn(ProductSchema),
       equal: isEqual,
@@ -55,10 +53,10 @@ export class ProductsApiService {
     });
   }
 
-  getProducts(filter: ProductsFilter): Observable<ProductPartial[]> {
+  getProducts(filter: ProductsFilter): Observable<ProductList[]> {
     const query = ProductsFilterSchema.encode(filter);
     const data$ = this.#http.get(this.#path, cacheable(query));
-    return data$.pipe(map(validatorFn(ProductPartial.array())));
+    return data$.pipe(map(validatorFn(ProductListSchema.array())));
   }
 
   getOne(id: string): Promise<Product> {
@@ -76,18 +74,20 @@ export class ProductsApiService {
     return firstValueFrom(data$);
   }
 
-  updateOne(id: string, data: Partial<Product>): Promise<Product> {
+  updateOne(id: string, update: ProductUpdate): Promise<Product> {
+    const data = ProductUpdateSchema.encode(update);
     const update$ = this.#http.patch(this.#path + id, data).pipe(map(validatorFn(ProductSchema)));
     return firstValueFrom(update$);
   }
 
-  insertOne(data: Partial<Product>): Promise<Product> {
-    const update$ = this.#http.put<Record<string, unknown>>(this.#path, data).pipe(map(validatorFn(ProductSchema)));
+  insertOne(create: ProductCreate): Promise<Product> {
+    const data = ProductCreateSchema.encode(create);
+    const update$ = this.#http.put(this.#path, data).pipe(map(validatorFn(ProductSchema)));
     return firstValueFrom(update$);
   }
 
-  validatorData<K extends keyof Product & string>(key: K): Promise<Product[K][]> {
-    return firstValueFrom(this.#http.get<Product[K][]>(this.#path + 'validate/' + key, cacheable()));
+  validateProperty<K extends keyof Pick<Product, 'name'>>(schemaPath: SchemaPath<Product[K]>, key: K) {
+    validatePropertyHttp(this.#path, schemaPath, key, ProductSchema.shape[key]);
   }
 
   productsCustomerResource(name: Signal<string | undefined>): HttpResourceRef<CustomerProduct[] | undefined> {
@@ -106,7 +106,7 @@ export class ProductsApiService {
   productionStages(productName: string): Promise<ProductProductionStage[]> {
     const data$ = this.#http
       .get<Record<string, unknown>[]>(this.#path + productName + '/productionStages', cacheable())
-      .pipe(map(validatorFn(ProductProductionStage.array())));
+      .pipe(map(validatorFn(ProductProductionStageSchema.array())));
     return firstValueFrom(data$);
   }
 }

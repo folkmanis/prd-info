@@ -4,7 +4,7 @@
       <mat-icon>arrow_back</mat-icon>
     </a>
     <a mat-flat-button appRouterLinkWithReturn="edit" [disabled]="editDisabled()">Labot</a>
-    <button matButton [appJobCopy]="jobWithId()">Kopēt</button>
+    <button matButton [appJobCopy]="job()">Kopēt</button>
     @if (job().invoiceId) {
       <a matButton [appRouterLinkWithReturn]="['/calculations', 'plate-invoice', job().invoiceId]">
         Rēķins {{ job().invoiceId }}
@@ -22,9 +22,9 @@
   <mat-card>
     <mat-card-content>
       <div class="headline-small" id="job-name">
-        <span id="job-id">{{ jobId() }}</span>
+        <span id="job-id">{{ job().jobId }}</span>
         - {{ job().name }}
-        <button matIconButton [appCopyJobIdAndName]="jobWithId()" matTooltip="Kopēt nosaukumu">
+        <button matIconButton [appCopyJobIdAndName]="job()" matTooltip="Kopēt nosaukumu">
           <mat-icon>filter_none</mat-icon>
         </button>
       </div>

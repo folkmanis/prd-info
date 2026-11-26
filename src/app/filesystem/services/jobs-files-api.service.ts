@@ -3,9 +3,16 @@ import { inject, Service, Signal } from '@angular/core';
 import { isEqual } from 'lodash-es';
 import { concatMap, from, map, Observable, reduce } from 'rxjs';
 import { getAppParams } from 'src/app/app-params';
-import { Job } from 'src/app/jobs';
-import { httpFilterSignal, stringToArray, validateAsync, validatorFn } from 'src/app/library';
-import { httpParams, httpResponseRequest } from 'src/app/library/http';
+import { Job, JobSchema } from 'src/app/jobs';
+import {
+  cacheable,
+  httpFilterSignal,
+  httpResponseRequest,
+  rxValidator,
+  stringToArray,
+  validateAsync,
+  validatorFn,
+} from 'src/app/library';
 import { z } from 'zod';
 import { FileElement, FileElementSchema } from '../interfaces/file-element';
 import { FileLocationTypes } from '../interfaces/file-location-types';
@@ -33,7 +40,7 @@ export class JobsFilesApiService {
       .patch(this.#path + 'move/user/' + jobId, {
         fileNames,
       })
-      .pipe(map(validatorFn(Job)));
+      .pipe(rxValidator(JobSchema));
   }
 
   transferFtpFilesToJob(jobId: number, fileNames: string[][]): Observable<Job> {
@@ -41,10 +48,10 @@ export class JobsFilesApiService {
       .patch(`${this.#path}copy/ftp/${jobId}`, {
         files: fileNames,
       })
-      .pipe(map(validatorFn(Job)));
+      .pipe(rxValidator(JobSchema));
   }
 
-  deleteUserFiles(fileNames: string[]) {
+  deleteUserFiles(fileNames: string[]): Observable<number> {
     return from(fileNames).pipe(
       concatMap((fileName) => this.#http.delete<{ deletedCount: number }>(this.#path + 'user/' + fileName)),
       map((resp) => resp.deletedCount),
@@ -53,9 +60,7 @@ export class JobsFilesApiService {
   }
 
   readFtp(path?: string): Observable<FileElement[]> {
-    return this.#http
-      .get(this.#path + 'read/ftp', httpParams({ path }).cacheable())
-      .pipe(map(validatorFn(FileElementSchema.array())));
+    return this.#http.get(this.#path + 'read/ftp', cacheable({ path })).pipe(rxValidator(FileElementSchema.array()));
   }
 
   dropFoldersResource(filter: Signal<PathFilter | undefined>): HttpResourceRef<FileElement[] | undefined> {
@@ -68,11 +73,11 @@ export class JobsFilesApiService {
 
   updateFilesLocation(jobId: number): Promise<Job> {
     const result$ = this.#http.patch(this.#path + jobId + '/update-files-location', {});
-    return validateAsync(Job, result$);
+    return validateAsync(JobSchema, result$);
   }
 
   copyFromJobToJob(srcJobId: number, dstJobId: number): Observable<Job> {
-    return this.#http.put(this.#path + srcJobId + '/copy/' + dstJobId, {}).pipe(map(validatorFn(Job)));
+    return this.#http.put(this.#path + srcJobId + '/copy/' + dstJobId, {}).pipe(rxValidator(JobSchema));
   }
 
   copyFile(
@@ -85,8 +90,9 @@ export class JobsFilesApiService {
       ['source-path']: srcPath,
       ['destination-path']: dstPath,
     };
-    return this.#http
-      .patch<{ copied: number }>(this.#path + `copy/${srcType}/${dstType}`, body)
-      .pipe(map((resp) => resp.copied));
+    return this.#http.patch(this.#path + `copy/${srcType}/${dstType}`, body).pipe(
+      rxValidator(z.object({ copied: z.number() })),
+      map((resp) => resp.copied),
+    );
   }
 }

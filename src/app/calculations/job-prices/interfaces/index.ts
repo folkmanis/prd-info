@@ -1,11 +1,11 @@
-import { JobProduct, JobUnwindedPartial } from 'src/app/jobs';
+import { JobListUnwinded, JobProduct } from 'src/app/jobs';
 
 const JOB_COLUMNS = ['jobId', 'custCode', 'name'] as const;
 const PRODUCT_COLUMNS = ['name', 'price', 'count', 'units', 'total'] as const;
 const PREFIX = 'products';
 type Prefix<P extends string, T> = { [K in keyof T as `${P}.${string & K}`]: T[K] };
 
-export type JobWithUpdate = JobUnwindedPartial & {
+export type JobWithUpdate = JobListUnwinded & {
   'products.priceUpdate'?: number;
 };
 

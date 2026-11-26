@@ -1,83 +1,51 @@
-import { Component, effect, inject, input, model, signal } from '@angular/core';
-import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { PaytraqProduct } from 'src/app/interfaces/paytraq';
-import { PaytraqSearchHeaderComponent } from 'src/app/jobs-admin/paytraq-search-header/paytraq-search-header.component';
+import { Component, inject, input, output } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { firstValueFrom } from 'rxjs';
+import { PaytraqProductItem } from 'src/app/interfaces/paytraq';
 import { PaytraqProductsService } from '../../services/paytraq-products.service';
-import { PaytraqProductTableComponent } from './paytraq-product-table/paytraq-product-table.component';
+import {
+  PaytraqProductDialogComponent,
+  PaytraqProductDialogData,
+} from './paytraq-product-dialog/paytraq-product-dialog.component';
 
 @Component({
   selector: 'app-paytraq-product',
   templateUrl: './paytraq-product.component.html',
   styleUrls: ['./paytraq-product.component.scss'],
-  imports: [PaytraqProductTableComponent, PaytraqSearchHeaderComponent, MatButtonModule],
-  providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: PaytraqProductComponent,
-      multi: true,
-    },
-  ],
+  imports: [],
 })
-export class PaytraqProductComponent implements ControlValueAccessor {
-  private paytraqService = inject(PaytraqProductsService);
-
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  private onChanges: (obj: number | null) => void = () => {};
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  private onTouched: () => void = () => {};
+export class PaytraqProductComponent {
+  #paytraqService = inject(PaytraqProductsService);
+  #dialog = inject(MatDialog);
 
   productName = input<string>('');
+  paytraqIdChange = output<number | null>();
+  paytraqId = input<number | undefined>();
 
-  value = signal<number | null>(null);
+  protected paytraqProduct = this.#paytraqService.productResource(this.paytraqId);
 
-  products = signal<PaytraqProduct[] | null>(null);
-
-  disabled = signal(false);
-
-  search = model('');
-
-  constructor() {
-    effect(() => {
-      const value = this.value();
-      this.onChanges(value);
-    });
-    effect(() => {
-      this.search.set(this.productName());
-    });
+  async onChangeValue() {
+    const productName = this.paytraqProduct.hasValue() ? this.paytraqProduct.value().name : this.productName();
+    await this.#setPaytraqId(productName);
   }
 
-  writeValue(obj: number) {
-    this.products.set(null);
-    this.value.set(obj);
+  async onSetValue() {
+    await this.#setPaytraqId(this.productName());
   }
 
-  registerOnChange(fn: (obj: unknown) => void) {
-    this.onChanges = fn;
-  }
-
-  registerOnTouched(fn: () => void) {
-    this.onTouched = fn;
-  }
-
-  setDisabledState(isDisabled: boolean) {
-    this.disabled.set(isDisabled);
-  }
-
-  onSearchProducts() {
-    this.disabled.set(true);
-    this.onTouched();
-    this.paytraqService.getProducts({ query: this.search().trim() }).subscribe((products) => {
-      this.products.set(products);
-      this.disabled.set(false);
-    });
-  }
-
-  onProductSelected(product: PaytraqProduct) {
-    this.value.set(product.itemID);
+  async #setPaytraqId(name: string) {
+    const dialogData: PaytraqProductDialogData = {
+      productName: name,
+      productSearchFn: (query) => this.#paytraqService.getProducts({ query }),
+    };
+    const dialogRef = this.#dialog.open(PaytraqProductDialogComponent, { data: dialogData });
+    const result: PaytraqProductItem | undefined = await firstValueFrom(dialogRef.afterClosed());
+    if (result) {
+      this.paytraqIdChange.emit(result.itemID);
+    }
   }
 
   onClearValue() {
-    this.value.set(null);
+    this.paytraqIdChange.emit(null);
   }
 }

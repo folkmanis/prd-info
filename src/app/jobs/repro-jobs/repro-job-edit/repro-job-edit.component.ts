@@ -1,7 +1,7 @@
 import { AsyncPipe } from '@angular/common';
-import { afterNextRender, Component, computed, effect, inject, input, linkedSignal, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { afterRenderEffect, Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { applyEach, disabled, form, FormRoot, required, SchemaPath, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDivider } from '@angular/material/divider';
@@ -11,43 +11,38 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { isEqual } from 'lodash-es';
+import { concatMap, EMPTY, Observable, of, Subscription } from 'rxjs';
+import { CustomerList } from 'src/app/interfaces';
 import {
-  combineLatest,
-  concat,
-  concatMap,
-  distinctUntilChanged,
-  EMPTY,
-  filter,
-  map,
-  merge,
-  Observable,
-  of,
-  Subscription,
-  switchMap,
-  throttleTime,
-} from 'rxjs';
-import { DropFolder } from 'src/app/interfaces';
-import { notNullOrThrow } from 'src/app/library';
-import { KeyPressDirective } from 'src/app/library/directives';
-import { navigateToReturn, RouterLinkToReturnDirective } from 'src/app/library/navigation';
-import { computedChanges } from 'src/app/library/signals';
+  CanComponentDeactivate,
+  computedChanges,
+  ConfirmationDialogService,
+  evaluatableString,
+  KeyPressDirective,
+  navigateToReturn,
+  nonNullResource,
+  notNullOrThrow,
+  RouterLinkToReturnDirective,
+  trimValidator,
+  updateCatching,
+} from 'src/app/library';
 import { ViewSizeDirective } from 'src/app/library/view-size';
-import { FileUploadMessage, Job } from '../../interfaces';
-import { parseJobId } from '../services/parse-job-id';
+import { FileUploadMessage, NewJob } from '../../interfaces';
 import { ReproJobService } from '../services/repro-job.service';
-import { UploadRefService } from '../services/upload-ref.service';
+import { UploadRef } from '../services/upload-ref';
 import { SnackbarMessageComponent } from '../snackbar-message/snackbar-message.component';
 import { UploadProgressComponent } from '../upload-progress/upload-progress.component';
 import { DropFolderComponent } from './drop-folder/drop-folder.component';
 import { FolderPathComponent } from './folder-path/folder-path.component';
 import { JobFormComponent } from './job-form/job-form.component';
+import { JobModel, JobModelSchema, jobToModel, modelToJobCreate, modelToJobUpdate } from './repro-job-edit.model';
 
 @Component({
   selector: 'app-repro-job-edit',
   templateUrl: './repro-job-edit.component.html',
   styleUrls: ['./repro-job-edit.component.scss'],
   imports: [
-    ReactiveFormsModule,
+    FormRoot,
     MatButtonModule,
     KeyPressDirective,
     MatIcon,
@@ -65,75 +60,123 @@ import { JobFormComponent } from './job-form/job-form.component';
   ],
   hostDirectives: [ViewSizeDirective],
   host: {
-    '[class.app-disabled]': 'form.disabled',
+    '[class.app-disabled]': 'form().disabled()',
   },
 })
-export class ReproJobEditComponent {
-  private snack = inject(MatSnackBar);
-  private jobService = inject(ReproJobService);
+export class ReproJobEditComponent implements CanComponentDeactivate {
+  protected busy = signal(false);
+  #snack = inject(MatSnackBar);
+  #jobService = inject(ReproJobService);
+  #dialog = inject(ConfirmationDialogService);
 
-  private customerInput = viewChild(JobFormComponent);
+  #update = updateCatching(this.busy);
 
-  private navigate = navigateToReturn();
+  #navigate = navigateToReturn();
 
-  jobId = input<number | null, unknown>(null, { transform: parseJobId });
-  initialValue = input.required<Omit<Job, 'jobId'>>({ alias: 'job' });
+  initialValue = input.required<NewJob>({ alias: 'job' });
+  jobId = input<number | null>(null);
+  uploadRef = input<UploadRef | null>(null);
 
-  form = new FormControl<Partial<Omit<Job, 'jobId'>>>({});
+  #initialModel = linkedSignal(() => jobToModel(this.initialValue()));
+  #jobModel = linkedSignal(() => this.#initialModel());
 
-  value$: Observable<Partial<Omit<Job, 'jobId'>>> = merge(of(null), this.form.valueChanges).pipe(
-    map(() => this.form.getRawValue() as Partial<Job>),
+  protected customers = input.required<CustomerList[]>();
+
+  #customer = computed(() => (this.form.customer().valid() ? this.form().value().customer : undefined));
+  #customerProducts = this.#jobService.customerProducts(this.#customer);
+  protected customerProducts = nonNullResource(this.#customerProducts, []);
+
+  protected form = form(
+    this.#jobModel,
+    (schema) => {
+      required(schema.customer);
+      this.#validateCustomerName(schema.customer);
+
+      required(schema.name);
+      trimValidator(schema.name);
+
+      required(schema.receivedDate);
+      required(schema.dueDate);
+      required(schema.jobStatus);
+      required(schema.production);
+
+      applyEach(schema.products, (p) => {
+        required(p.name);
+        required(p.units);
+        required(p.count);
+        required(p.price);
+        evaluatableString(p.count);
+        evaluatableString(p.price);
+        this.#validateProductName(p.name);
+      });
+
+      disabled(schema, { when: () => this.busy() });
+    },
+    {
+      submission: {
+        action: async (field) => {
+          const jobId = this.jobId();
+          if (jobId) {
+            await this.onUpdate(jobId, field().value());
+          } else {
+            await this.onCreate(field().value());
+          }
+        },
+      },
+    },
   );
-  value = toSignal(this.value$, { requireSync: true });
-  status = toSignal(this.form.statusChanges, { initialValue: this.form.status });
 
-  changes = computed(() => computedChanges(this.value(), this.initialValue(), { includeNull: true }));
+  #hasChanges = computed(() => !!computedChanges(this.#jobModel(), this.#initialModel()));
 
-  uploadRef = inject(UploadRefService).retrieveUploadRef();
+  protected hasFiles = computed(() => this.uploadRef() || !!this.initialValue().files);
 
-  selectedDropFolder = linkedSignal(() => this.dropFolders()[0] || null);
-  dropFolderActive = linkedSignal(() => !!this.uploadRef && this.selectedDropFolder() !== null);
+  protected selectedDropFolder = linkedSignal(() => this.dropFoldersResource.value()[0] || null);
+  protected dropFolderActive = linkedSignal(() => !!this.uploadRef() && this.selectedDropFolder() !== null);
 
-  fileUploadProgress$: Observable<FileUploadMessage[]> = of([]);
-  folderPath = computed(() => this.value().files?.path?.join('/') || '');
+  protected fileUploadProgress$: Observable<FileUploadMessage[]> = of([]);
+  protected folderPath = computed(() => this.initialValue().files?.path?.join('/') || '');
 
-  private dropFolders$: Observable<DropFolder[]> = combineLatest({
-    status: this.form.statusChanges,
-    value: concat(of(this.form.value), this.form.valueChanges),
-  }).pipe(
-    filter(({ status }) => status === 'VALID'),
-    map(({ value }) => value),
-    distinctUntilChanged(isProductChanged),
-    throttleTime(200),
-    switchMap((job) => this.jobService.getDropFolders(job?.products, job?.customer)),
+  #dropFoldersRequestParams = computed(
+    () => {
+      if (this.form.customer().valid() && this.form.products().valid()) {
+        return {
+          customer: this.form.customer().value(),
+          productNames: JobModelSchema.shape.products.encode(this.form.products().value()).map((p) => p.name),
+        };
+      }
+    },
+    { equal: isEqual },
   );
 
-  dropFolders = toSignal(this.dropFolders$, { initialValue: [] });
+  protected dropFoldersResource = rxResource({
+    params: () => this.#dropFoldersRequestParams(),
+    stream: ({ params: { productNames, customer } }) => this.#jobService.getDropFolders(productNames, customer),
+    defaultValue: [],
+    equal: isEqual,
+  });
 
   saveDisabled = computed(() => {
-    return (this.status() !== 'VALID' || (this.changes() === null && !!this.jobId())) && !this.dropFolderActive();
+    return (
+      (this.form().valid() === false || (this.#hasChanges() === false && !!this.jobId())) && !this.dropFolderActive()
+    );
   });
 
   constructor() {
-    effect(() => {
-      const initial = this.initialValue();
-      this.form.reset(initial);
-      this.updateDisabledState(initial);
-    });
-    afterNextRender(() => {
+    afterRenderEffect(() => {
       if (!this.initialValue().customer) {
-        this.customerInput()?.focusCustomer();
+        this.form.customer().focusBoundControl();
       }
     });
 
     effect((onCleanup) => {
       let subs: Subscription;
 
-      if (this.uploadRef) {
-        this.fileUploadProgress$ = this.uploadRef.onMessages();
-        subs = this.uploadRef.onAddedToJob().subscribe({
+      const uploadRef = this.uploadRef();
+      if (uploadRef) {
+        this.fileUploadProgress$ = uploadRef.onMessages();
+        subs = uploadRef.onAddedToJob().subscribe({
           error: (error) =>
-            this.snack.openFromComponent(SnackbarMessageComponent, {
+            this.#snack.openFromComponent(SnackbarMessageComponent, {
               data: { progress: this.fileUploadProgress$, error },
               duration: Infinity,
             }),
@@ -144,86 +187,115 @@ export class ReproJobEditComponent {
     });
   }
 
-  async onUpdate() {
-    const jobId = notNullOrThrow(this.jobId());
-    const jobUpdate = this.changes();
-    let updatedJob = { ...this.initialValue() };
-    if (jobUpdate) {
-      try {
-        updatedJob = await this.jobService.updateJob({ jobId, ...jobUpdate });
-        this.form.markAsPristine();
-      } catch (error) {
-        this.saveErrorMessage(error);
-        return;
+  async canDeactivate() {
+    const uploadRef = this.uploadRef();
+    if (uploadRef && uploadRef.waiting) {
+      if (await this.#dialog.discardChanges()) {
+        uploadRef.cancel();
+        return true;
+      } else {
+        return false;
       }
     }
-    const dropFolder = this.selectedDropFolder();
-    if (this.dropFolderActive() && dropFolder !== null) {
-      const files = notNullOrThrow(updatedJob.files);
-      this.jobService.copyToDropFolder(files.path, dropFolder.path);
+
+    if (this.form().dirty() === false || this.#hasChanges() === null) {
+      return true;
     }
-    this.saveSuccessMessage({ jobId, name: updatedJob.name });
-    this.navigate();
+
+    return this.#dialog.discardChanges();
   }
 
-  async onCreate() {
-    const jobUpdate = this.value();
-    try {
-      const createdJob = await this.jobService.createJob(jobUpdate);
-      this.form.markAsPristine();
+  protected async onUpdate(jobId: number, value: JobModel) {
+    await this.#update(
+      async () => {
+        const changes = notNullOrThrow(computedChanges(value, this.#initialModel()));
+        const updatedJob = await this.#jobService.updateJob(jobId, modelToJobUpdate(changes));
 
-      const dropFolder = this.selectedDropFolder();
-      if (this.uploadRef && this.dropFolderActive() && dropFolder !== null) {
-        this.uploadRef
-          .onAddedToJob()
-          .pipe(
-            concatMap((job) => (job.files ? this.jobService.copyToDropFolder(job.files.path, dropFolder.path) : EMPTY)),
-          )
-          .subscribe();
-      }
-      if (this.uploadRef) {
-        this.uploadRef.addToJob(createdJob.jobId);
-      }
+        const dropFolder = this.selectedDropFolder();
+        if (this.dropFolderActive() && dropFolder !== null) {
+          const files = notNullOrThrow(updatedJob.files);
+          this.#jobService.copyToDropFolder(files.path, dropFolder.path);
+        }
 
-      this.saveSuccessMessage(createdJob);
-      this.navigate();
-    } catch (error) {
-      this.saveErrorMessage(error);
-    }
+        this.form().reset();
+        this.#saveSuccessMessage({ jobId, name: updatedJob.name });
+        this.#navigate();
+      },
+      (_, err) => {
+        this.#saveErrorMessage(err);
+      },
+    );
   }
 
-  private saveSuccessMessage({ jobId, name }: { jobId: number; name: string }) {
-    this.snack.openFromComponent(SnackbarMessageComponent, {
+  protected async onCreate(value: JobModel) {
+    await this.#update(
+      async () => {
+        const job = modelToJobCreate(value);
+        const createdJob = await this.#jobService.createJob(job);
+
+        const dropFolder = this.selectedDropFolder();
+        const uploadRef = this.uploadRef();
+        if (uploadRef && this.dropFolderActive() && dropFolder !== null) {
+          uploadRef
+            .onAddedToJob()
+            .pipe(
+              concatMap((j) => (j.files ? this.#jobService.copyToDropFolder(j.files.path, dropFolder.path) : EMPTY)),
+            )
+            .subscribe();
+        }
+        if (uploadRef) {
+          uploadRef.addToJob(createdJob.jobId);
+        }
+        this.form().reset();
+        this.#saveSuccessMessage(createdJob);
+        this.#navigate();
+      },
+      (err) => {
+        this.#saveErrorMessage(err);
+      },
+    );
+  }
+
+  #validateCustomerName(schema: SchemaPath<string>): void {
+    validate(schema, ({ value }) => {
+      const customers = this.customers();
+      const v = value();
+      if (customers.every((c) => c.customerName !== v)) {
+        return {
+          kind: 'not_found',
+          message: `Nav atrasts`,
+        };
+      }
+    });
+  }
+
+  #validateProductName(schema: SchemaPath<string>): void {
+    validate(schema, ({ value }) => {
+      if (this.#customerProducts.hasValue() === false) {
+        return { kind: 'no_data' };
+      }
+      const products = this.#customerProducts.value();
+      const v = value();
+      if (products.every((p) => p.productName !== v)) {
+        return {
+          kind: 'not_found',
+          message: `Nav atrasts`,
+        };
+      }
+    });
+  }
+
+  #saveSuccessMessage({ jobId, name }: { jobId: number; name: string }) {
+    this.#snack.openFromComponent(SnackbarMessageComponent, {
       data: { jobId, name, progress: this.fileUploadProgress$ },
       duration: Infinity,
     });
   }
 
-  private saveErrorMessage(error: unknown) {
-    this.snack.openFromComponent(SnackbarMessageComponent, {
+  #saveErrorMessage(error: unknown) {
+    this.#snack.openFromComponent(SnackbarMessageComponent, {
       data: { progress: this.fileUploadProgress$, error },
       duration: Infinity,
     });
   }
-
-  private updateDisabledState(value: Partial<Job>) {
-    if (value.invoiceId) {
-      this.form.disable({ emitEvent: false });
-    } else {
-      this.form.enable({ emitEvent: false });
-    }
-  }
-}
-
-function isProductChanged<T extends Partial<Pick<Job, 'customer' | 'products'>> | null>(
-  previous: T,
-  current: T,
-): boolean {
-  return (
-    previous?.customer === current?.customer &&
-    isEqual(
-      previous?.products?.map((p) => p.name),
-      current?.products?.map((p) => p.name),
-    )
-  );
 }

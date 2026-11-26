@@ -1,14 +1,18 @@
-import { Service, inject } from '@angular/core';
+import { HttpResourceRef } from '@angular/common/http';
+import { Service, Signal, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
-import { RequestOptions, PaytraqProduct } from 'src/app/interfaces/paytraq';
+import { PaytraqProductItem, RequestOptions } from 'src/app/interfaces/paytraq';
 import { PaytraqApiService } from 'src/app/services/prd-api/paytraq-api.service';
 
 @Service()
 export class PaytraqProductsService {
-  private api = inject(PaytraqApiService);
+  #api = inject(PaytraqApiService);
 
-  getProducts(filter?: RequestOptions): Observable<PaytraqProduct[]> {
-    return this.api.getProducts(filter).pipe(map((pr) => pr?.product || []));
+  getProducts(filter?: RequestOptions): Observable<PaytraqProductItem[]> {
+    return this.#api.getProducts(filter);
+  }
+
+  productResource(productId: Signal<number | undefined>): HttpResourceRef<PaytraqProductItem | undefined> {
+    return this.#api.productResource(productId);
   }
 }

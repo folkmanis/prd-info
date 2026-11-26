@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { JobsProduction } from '../../interfaces';
+import { JobsProductsTotals } from '../../interfaces';
 
 @Component({
   selector: 'app-products-summary',
@@ -8,7 +8,7 @@ import { JobsProduction } from '../../interfaces';
   standalone: true,
 })
 export class ProductsSummaryComponent {
-  productsSummary = input.required<JobsProduction[]>();
+  productsSummary = input.required<JobsProductsTotals[]>();
 
   productHover = output<string | null>();
 

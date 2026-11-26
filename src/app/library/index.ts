@@ -1,4 +1,4 @@
-export * from './confirmation-dialog/confirmation-dialog.service';
+export * from './confirmation-dialog';
 export * from './http';
 export * from './ws-token/ws-auth-subject';
 export * from './clipboard';

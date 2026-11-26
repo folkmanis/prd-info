@@ -14,7 +14,7 @@ export class CopyJobIdAndNameDirective {
   private sanitize = inject(SanitizeService);
   #clipboard = inject(ClipboardService);
 
-  job = input.required<(Pick<Job, 'name'> & { jobId: number | null }) | undefined>({ alias: 'appCopyJobIdAndName' });
+  job = input.required<Pick<Job, 'name' | 'jobId'>>({ alias: 'appCopyJobIdAndName' });
 
   protected onCopy() {
     const job = this.job();

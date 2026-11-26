@@ -9,7 +9,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { pick } from 'lodash-es';
 import { InvoiceForReport, ProductTotals } from 'src/app/interfaces';
-import { JobUnwindedPartial } from 'src/app/jobs';
+import { JobListUnwinded } from 'src/app/jobs';
 import { navigateRelative } from 'src/app/library/navigation';
 import { ScrollTopDirective } from 'src/app/library/scroll-to-top/scroll-top.directive';
 import { DrawerButtonDirective } from 'src/app/library/side-button/drawer-button.directive';
@@ -105,7 +105,7 @@ export class NewInvoiceComponent {
     this.#navigate(['.'], { queryParams });
   }
 
-  private jobTotalsFromJobs(jobs: JobUnwindedPartial[]): InvoicesTotals {
+  private jobTotalsFromJobs(jobs: JobListUnwinded[]): InvoicesTotals {
     const totalsMap = new Map<string, ProductTotals>();
     jobs
       .map((job) => job.products)

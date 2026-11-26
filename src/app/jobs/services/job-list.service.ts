@@ -5,7 +5,7 @@ import { JobsApiService } from 'src/app/jobs/services/jobs-api.service';
 import { FilterInput } from 'src/app/library';
 import { combineReload } from 'src/app/library/rxjs';
 import { PagedCache } from 'src/app/library/rxjs/paged-cache';
-import { JobFilter, JobPartial, JobsProduction, JobUnwindedPartial } from '../interfaces';
+import { JobFilter, JobList, JobListUnwinded, JobsProductsTotals } from '../interfaces';
 
 export class JobsData<T extends object> extends DataSource<T | undefined> {
   private reload$ = new Subject<void>();
@@ -35,39 +35,39 @@ export class JobsData<T extends object> extends DataSource<T | undefined> {
 export class JobListService {
   #api = inject(JobsApiService);
 
-  getData(filter$: Observable<JobFilter>): Observable<JobsData<JobPartial>> {
+  getData(filter$: Observable<JobFilter>): Observable<JobsData<JobList>> {
     return filter$.pipe(
       switchMap((filter) =>
-        this.#api.getJobsCount({ ...filter, unwindProducts: false }).pipe(
-          map(({ count }) => new PagedCache<JobPartial>(count, this.#fetchRecordsFn(filter))),
+        this.#api.getJobsCount(filter).pipe(
+          map(({ count }) => new PagedCache<JobList>(count, this.#fetchRecordsFn(filter))),
           map((cache) => new JobsData(cache)),
         ),
       ),
     );
   }
 
-  getUnwindedData(filter$: Observable<JobFilter>): Observable<JobsData<JobUnwindedPartial>> {
+  getUnwindedData(filter$: Observable<JobFilter>): Observable<JobsData<JobListUnwinded>> {
     return filter$.pipe(
       switchMap((filter) =>
-        this.#api.getJobsCount({ ...filter, unwindProducts: true }).pipe(
-          map(({ count }) => new PagedCache<JobUnwindedPartial>(count, this.#fetchUnwindedRecordsFn(filter))),
+        this.#api.getJobsCountUnwinded(filter).pipe(
+          map(({ count }) => new PagedCache<JobListUnwinded>(count, this.#fetchUnwindedRecordsFn(filter))),
           map((cache) => new JobsData(cache)),
         ),
       ),
     );
   }
 
-  productsSummary(filter: JobFilter): Observable<JobsProduction[]> {
+  productsSummary(filter: JobFilter): Observable<JobsProductsTotals[]> {
     return this.#api.jobsProductionSummary(filter);
   }
 
-  #fetchRecordsFn(filter: JobFilter): (start: number, limit: number) => Promise<JobPartial[]> {
+  #fetchRecordsFn(filter: JobFilter): (start: number, limit: number) => Promise<JobList[]> {
     return (start, limit) => this.#api.getAll({ ...filter, start, limit });
   }
 
   #fetchUnwindedRecordsFn(
     filter: FilterInput<JobFilter>,
-  ): (start: number, limit: number) => Promise<JobUnwindedPartial[]> {
+  ): (start: number, limit: number) => Promise<JobListUnwinded[]> {
     return (start, limit) => this.#api.getAllUnwinded({ ...filter, start, limit });
   }
 }

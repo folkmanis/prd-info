@@ -7,9 +7,9 @@ import { MatInput } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { isEqual } from 'lodash-es';
+import { ProductsFilter } from 'src/app/interfaces';
 import { SimpleListContainerComponent } from 'src/app/library/simple-form';
 import { ProductsService } from 'src/app/services';
-import { ProductsFilter } from 'src/app/services/prd-api/products-api.service';
 
 @Component({
   selector: 'app-products-list',
@@ -33,6 +33,7 @@ export class ProductsListComponent {
   private readonly filter = computed<ProductsFilter>(
     () => ({
       name: this.#filterModel().name,
+      disabled: true,
     }),
     { equal: isEqual },
   );

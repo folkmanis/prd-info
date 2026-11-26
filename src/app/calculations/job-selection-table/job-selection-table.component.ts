@@ -3,7 +3,7 @@ import { booleanAttribute, Component, computed, input, output } from '@angular/c
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatTableModule } from '@angular/material/table';
-import { JobUnwinded } from 'src/app/jobs/interfaces/job-unwinded';
+import { JobListUnwindedSchema } from 'src/app/jobs/interfaces';
 import { RouterLinkWithReturnDirective } from 'src/app/library/navigation';
 import { z } from 'zod';
 
@@ -19,7 +19,7 @@ const TABLE_COLUMNS = [
   'total',
 ];
 
-export const JobSelectionTableDataScheme = JobUnwinded.pick({
+export const JobSelectionTableDataScheme = JobListUnwindedSchema.pick({
   jobId: true,
   receivedDate: true,
   products: true,

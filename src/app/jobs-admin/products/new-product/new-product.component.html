@@ -1,0 +1,76 @@
+<app-simple-content-container>
+  <form [formRoot]="form">
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title> Jauna prece </mat-card-title>
+      </mat-card-header>
+
+      <mat-card-content>
+        <section>
+          <mat-form-field class="full-width">
+            <mat-label>Nosaukums</mat-label>
+            <input matInput [formField]="form.name" />
+            <mat-error>
+              @for (error of form.name().errors(); track $index) {
+                <span>
+                  {{ error.message }}
+                </span>
+              }
+            </mat-error>
+          </mat-form-field>
+        </section>
+
+        <!-- Kategorija -->
+        <section id="selections">
+          <mat-form-field>
+            <mat-label>Kategorija</mat-label>
+            <mat-select [formField]="form.category">
+              @for (category of categories(); track category.category) {
+                <mat-option [value]="category.category">
+                  {{ category.description }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <!-- Mērvienības -->
+          <mat-form-field>
+            <mat-label>Mērvienības</mat-label>
+            <mat-select [formField]="form.units">
+              @for (unit of units(); track unit.shortName) {
+                @if (unit.disabled === false) {
+                  <mat-option [value]="unit.shortName"> {{ unit.shortName }} ({{ unit.description }}) </mat-option>
+                }
+              }
+            </mat-select>
+          </mat-form-field>
+        </section>
+        <!-- Neaktīvs -->
+        <section>
+          <mat-checkbox [formField]="form.inactive"> Neaktīvs </mat-checkbox>
+        </section>
+        <!-- Apraksts -->
+        <section>
+          <mat-form-field class="full-width">
+            <mat-label>Papildus apraksts</mat-label>
+            <textarea matInput matAutosize [formField]="form.description"></textarea>
+          </mat-form-field>
+        </section>
+      </mat-card-content>
+
+      <mat-card-actions>
+        <button
+          matButton="outlined"
+          type="submit"
+          [showProgress]="form().submitting()"
+          [disabled]="
+            form().valid() === false || form().pending() === true || form().disabled() || form().dirty() === false
+          "
+        >
+          Saglabāt
+          <app-pending-suffix progressIndicator />
+        </button>
+      </mat-card-actions>
+    </mat-card>
+  </form>
+</app-simple-content-container>

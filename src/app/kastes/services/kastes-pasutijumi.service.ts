@@ -1,16 +1,16 @@
 import { Service, inject } from '@angular/core';
 import { Observable, firstValueFrom, of } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { Veikals, VeikalsUpload } from '../interfaces';
-import { KastesJobPartial } from '../interfaces/kastes-job-partial';
-import { KastesApiService, KastesJobFilter } from './kastes-api.service';
 import { KastesJob } from 'src/app/jobs';
+import { Veikals, VeikalsUpload } from '../interfaces';
+import { KastesJobList } from '../interfaces/kastes-job-partial';
+import { KastesApiService, KastesJobFilter } from './kastes-api.service';
 
 @Service()
 export class KastesPasutijumiService {
   private api = inject(KastesApiService);
 
-  getKastesJobs(filter: KastesJobFilter = {}): Observable<KastesJobPartial[]> {
+  getKastesJobs(filter: KastesJobFilter = {}): Observable<KastesJobList[]> {
     return this.api.getAllKastesJobs(filter);
   }
 

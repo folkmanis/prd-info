@@ -1,0 +1,39 @@
+<h2 mat-dialog-title>Klienta cena</h2>
+<form [formRoot]="form">
+  <mat-dialog-content>
+    <div class="container">
+      <mat-form-field class="full-width" id="customerName">
+        <mat-select [formField]="form.customerName">
+          @if (customerNames.hasValue()) {
+            @for (customer of customerNames.value(); track customer) {
+              <mat-option [value]="customer">
+                {{ customer }}
+              </mat-option>
+            }
+          }
+        </mat-select>
+        <mat-label> Klients </mat-label>
+        <mat-error>
+          @for (err of form.customerName().errors(); track $index) {
+            {{ err.message }}
+          }
+        </mat-error>
+      </mat-form-field>
+      <mat-form-field id="price">
+        <input matInput type="number" [formField]="form.price" />
+        <span matTextSuffix> &euro;/{{ units }} </span>
+        <mat-label>Klienta cena</mat-label>
+        <mat-error>
+          @for (err of form.price().errors(); track $index) {
+            {{ err.message }}
+          }
+        </mat-error>
+      </mat-form-field>
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions>
+    <button matButton type="submit" [disabled]="form().dirty() === false || form().valid() === false">Saglabāt</button>
+    <button matButton="text" type="button" matDialogClose class="tertiary">Atcelt</button>
+  </mat-dialog-actions>
+</form>

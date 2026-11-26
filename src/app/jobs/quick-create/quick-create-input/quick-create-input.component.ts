@@ -18,7 +18,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
-import { CustomerList, ProductPartial } from 'src/app/interfaces';
+import { CustomerList, ProductList } from 'src/app/interfaces';
 import { AutocompleteFilterDirective } from 'src/app/library/autocomplete';
 import { JobCategories, JobCreate } from '../../interfaces';
 import { QuickCreateJob } from '../../interfaces/jobs-user-preferences';
@@ -47,7 +47,7 @@ export class QuickCreateInputComponent {
   #service = inject(QuickCreateService);
   #injector = inject(Injector);
 
-  products = input.required<ProductPartial[]>();
+  products = input.required<ProductList[]>();
   customers = input.required<CustomerList[]>();
   initialJob = input.required<QuickCreateJob>();
 

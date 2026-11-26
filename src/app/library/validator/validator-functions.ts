@@ -10,7 +10,7 @@ type ValidatorResult<T> = T extends readonly [infer S]
     ? z.output<T>
     : never;
 
-const IdSchema = z.string().regex(/^[a-f\d]{24}$/i, { error: (iss) => `Invalid id ${iss.input}` });
+export const IdSchema = z.string().regex(/^[a-f\d]{24}$/i, { error: (iss) => `Invalid id ${iss.input}` });
 
 export function parse<V extends z.ZodType>(schema: V, data: unknown): z.output<typeof schema> {
   const result = z.safeParse(schema, data);

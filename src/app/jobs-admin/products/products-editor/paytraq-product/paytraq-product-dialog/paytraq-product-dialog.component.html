@@ -1,0 +1,26 @@
+<h2 mat-dialog-title>PayTraq savienojums</h2>
+<mat-dialog-content>
+  <div>
+    <mat-form-field>
+      <mat-label> Meklēt paytraq </mat-label>
+      <input matInput [(ngModel)]="search" #searchInput="ngModel" />
+      <button matIconSuffix matIconButton (click)="search.set('')" [disabled]="!searchInput.value">
+        <mat-icon> clear </mat-icon>
+      </button>
+      @if (products.isLoading()) {
+        <mat-progress-spinner mode="indeterminate" diameter="20" />
+      } @else {
+        <button matIconSuffix matIconButton disabled>
+          <mat-icon> search </mat-icon>
+        </button>
+      }
+    </mat-form-field>
+  </div>
+
+  @if (products.hasValue()) {
+    <app-paytraq-product-table [products]="products.value()" (productSelected)="onSubmit($event)" />
+  }
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button matButton mat-dialog-close>Atcelt</button>
+</mat-dialog-actions>

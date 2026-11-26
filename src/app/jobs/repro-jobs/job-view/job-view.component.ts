@@ -5,7 +5,7 @@ import { MAT_CARD_CONFIG, MatCardModule } from '@angular/material/card';
 import { MatDivider } from '@angular/material/divider';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { assertArray, ClipboardService, CopyJobIdAndNameDirective, notNullOrThrow } from 'src/app/library';
+import { assertArray, ClipboardService, CopyJobIdAndNameDirective } from 'src/app/library';
 import { ConfirmationDirective } from 'src/app/library/confirmation-dialog';
 import { KeyPressDirective } from 'src/app/library/directives';
 import {
@@ -18,7 +18,6 @@ import { ViewSizeDirective, ViewSmallDirective } from 'src/app/library/view-size
 import { LoginService } from 'src/app/login';
 import { configuration } from 'src/app/services/config.provider';
 import { Job } from '../../interfaces';
-import { parseJobIdRequired } from '../services/parse-job-id';
 import { ReproJobService } from '../services/repro-job.service';
 import { JobCopyDirective } from './job-copy.directive';
 import { JobPathPipe } from './job-path.pipe';
@@ -61,10 +60,8 @@ export class JobViewComponent {
   #navigate = navigateRelative();
   #update = updateCatching();
 
-  initialValue = input.required<Omit<Job, 'jobId'>>({ alias: 'job' });
-  jobId = input.required({ transform: parseJobIdRequired });
+  initialValue = input.required<Job>({ alias: 'job' });
   protected job = linkedSignal(this.initialValue);
-  protected jobWithId = computed(() => ({ ...this.job(), jobId: this.jobId() }));
 
   protected showPrices = inject(LoginService).isModule('calculations');
 
@@ -75,8 +72,7 @@ export class JobViewComponent {
 
   async onCreateFolder() {
     this.#update(async (message) => {
-      const jobId = notNullOrThrow(this.jobId());
-      const update = await this.#jobService.createFolder(jobId);
+      const update = await this.#jobService.createFolder(this.job().jobId);
       this.job.set(update);
       assertArray(update?.files?.path);
       message(`Izveidota mape ${update.files.path.join('/')}`);
@@ -86,8 +82,7 @@ export class JobViewComponent {
   async onUpdateFolderLocation() {
     this.#update(
       async (message) => {
-        const jobId = notNullOrThrow(this.jobId());
-        const update = await this.#jobService.updateFilesLocation(jobId);
+        const update = await this.#jobService.updateFilesLocation(this.job().jobId);
         this.job.set(update);
         assertArray(update?.files?.path);
         message(`Mape pārvietota uz ${update.files.path.join('/')}`);
@@ -100,15 +95,13 @@ export class JobViewComponent {
 
   async onSetGatavs() {
     this.#update(async (message) => {
-      const jobId = notNullOrThrow(this.jobId());
-      await this.#jobService.updateJob({
-        jobId,
+      await this.#jobService.updateJob(this.job().jobId, {
         jobStatus: {
           generalStatus: 30,
           timestamp: new Date(),
         },
       });
-      message(`Darbs ${jobId} saglabāts`);
+      message(`Darbs ${this.job().jobId} saglabāts`);
       this.#navigate(['..']);
     });
   }

@@ -1,23 +1,22 @@
 import { z } from 'zod';
 
-export const JobProductionStageMaterial = z.object({
+export const JobProductionStageMaterialSchema = z.object({
   materialId: z.string(),
   amount: z.number(),
   fixedAmount: z.number(),
-  cost: z.number().default(0),
+  cost: z.number(),
 });
+export type JobProductionStageMaterial = z.infer<typeof JobProductionStageMaterialSchema>;
 
-export type JobProductionStageMaterial = z.infer<typeof JobProductionStageMaterial>;
-
-export const JobProductionStage = z.object({
+export const JobProductionStageSchema = z.object({
   productionStageId: z.string(),
-  materials: z.array(JobProductionStageMaterial).default([]),
+  materials: z.array(JobProductionStageMaterialSchema),
   amount: z.number(),
   fixedAmount: z.number(),
-  productionStatus: z.number().default(10),
+  productionStatus: z.number().int(),
+  dropFolder: z.string().array().optional(),
 });
-
-export type JobProductionStage = z.infer<typeof JobProductionStage>;
+export type JobProductionStage = z.infer<typeof JobProductionStageSchema>;
 
 export function newJobProductionStage(): JobProductionStage {
   return {

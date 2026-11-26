@@ -1,29 +1,11 @@
 import { inject } from '@angular/core';
-import { RedirectCommand, ResolveFn, Router } from '@angular/router';
-import { Job } from 'src/app/jobs/interfaces';
-import { ConfirmationDialogService } from 'src/app/library/confirmation-dialog/confirmation-dialog.service';
+import { ResolveFn } from '@angular/router';
+import { Job, jobIdToString } from 'src/app/jobs/interfaces';
+import { resolveCatching } from 'src/app/library';
 import { JobService } from '../../services/job.service';
-import { parseJobId } from './parse-job-id';
 
-const invalidJobIdMessage = (id: unknown) => `Nepareizs darba numurs ${id}`;
-const notFoundMessage = (id: number, err: Error) => `Darbs nr. ${id} nav atrasts. Kļūda ${err.message}`;
-
-export const resolveReproJob: ResolveFn<Omit<Job, 'jobId'>> = async (route) => {
-  const jobList = inject(Router).createUrlTree(['jobs', 'repro']);
-  const dialog = inject(ConfirmationDialogService);
-
-  const jobId = parseJobId(route.paramMap.get('jobId'));
-
-  if (jobId === null) {
-    dialog.confirmDataError(invalidJobIdMessage(route.paramMap.get('jobId')));
-    return new RedirectCommand(jobList);
-  }
-
-  try {
-    const { jobId: _, ...job } = await inject(JobService).getJob(jobId);
-    return job;
-  } catch (error) {
-    dialog.confirmDataError(notFoundMessage(jobId, error as Error));
-    return new RedirectCommand(jobList);
-  }
-};
+export const resolveReproJob: ResolveFn<Job> = (route) =>
+  resolveCatching('jobs/repro/', async () => {
+    const jobId = jobIdToString.parse(route.paramMap.get('jobId'));
+    return inject(JobService).getJob(jobId);
+  });

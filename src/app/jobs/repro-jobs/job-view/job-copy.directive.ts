@@ -1,6 +1,12 @@
 import { Directive, inject, input } from '@angular/core';
 import { ConfirmationDialogService, navigateRelative } from 'src/app/library';
-import { Job } from '../../interfaces';
+import { Job, jobIdToString } from '../../interfaces';
+
+interface JobCopyQueryParams {
+  copyId: string;
+  copyFiles?: string;
+  fileNames?: string[];
+}
 
 @Directive({
   selector: '[appJobCopy]',
@@ -13,15 +19,20 @@ export class JobCopyDirective {
   private navigate = navigateRelative();
 
   job = input.required<Pick<Job, 'files' | 'jobId'>>({ alias: 'appJobCopy' });
-
   async onCopy() {
-    const queryParams = { copyId: this.job().jobId, copyFiles: null as boolean | null };
-    if (this.hasFolder()) {
-      queryParams.copyFiles = await this.dialog.confirm('Vai kopēt arī visus failus?', {
+    const queryParams: JobCopyQueryParams = {
+      copyId: jobIdToString.encode(this.job().jobId),
+    };
+    if (
+      this.hasFolder() &&
+      (await this.dialog.confirm('Vai kopēt arī visus failus?', {
         data: { title: 'Kopēt darbu' },
-      });
+      }))
+    ) {
+      queryParams.copyFiles = 'true';
+      queryParams.fileNames = this.job().files?.fileNames ?? [];
     }
-    this.navigate(['..', 'new'], { queryParams, state: { returnUrl: '/jobs/repro' } });
+    this.navigate(['..', 'copy'], { queryParams, state: { returnUrl: '/jobs/repro' } });
   }
 
   private hasFolder(): boolean {

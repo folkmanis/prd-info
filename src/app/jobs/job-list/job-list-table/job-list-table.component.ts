@@ -6,7 +6,7 @@ import { MatTableModule } from '@angular/material/table';
 import { RouterLinkWithReturnDirective } from 'src/app/library/navigation';
 import { ScrollTopDirective } from 'src/app/library/scroll-to-top/scroll-top.directive';
 import { ViewSizeDirective } from 'src/app/library/view-size';
-import { JobFilter, JobUnwindedPartial } from '../../interfaces';
+import { JobFilter, JobListUnwinded } from '../../interfaces';
 import { JobsData } from '../../services/job-list.service';
 import { JobListFilterSummaryComponent } from '../job-list-filter-summary/job-list-filter-summary.component';
 
@@ -39,9 +39,9 @@ export class JobListTableComponent {
   ];
   protected columnsSmall = ['jobId', 'customer', 'name'];
 
-  jobs = input.required<JobsData<JobUnwindedPartial>>();
+  jobs = input.required<JobsData<JobListUnwinded>>();
 
   filter = input<JobFilter | null>();
 
-  protected trackByFn: TrackByFunction<JobUnwindedPartial> = (idx, job) => job?.jobId ?? idx;
+  protected trackByFn: TrackByFunction<JobListUnwinded> = (idx, job) => job?.jobId ?? idx;
 }

@@ -9,9 +9,9 @@ import { DrawerButtonDirective } from '../../../library/side-button/drawer-butto
 import { JobFilter } from '../../interfaces';
 import { JobListService } from '../../services/job-list.service';
 import { ProductsSummaryComponent } from '../products-summary/products-summary.component';
-import { PartialJob, ReproJobService } from '../services/repro-job.service';
+import { ReproJobService } from '../services/repro-job.service';
 import { UploadRefService } from '../services/upload-ref.service';
-import { JobTableComponent } from './job-table/job-table.component';
+import { JobStatusUpdateFromTable, JobTableComponent } from './job-table/job-table.component';
 import { NewJobButtonComponent } from './new-job-button/new-job-button.component';
 
 const DEFAULT_FILTER: JobFilter = {
@@ -51,8 +51,8 @@ export class JobListComponent {
 
   highlited: string | null = null;
 
-  async onUpdateJob(jobUpdate: PartialJob) {
-    await this.#reproJobService.updateJob(jobUpdate);
+  async onUpdateJob({ jobId, ...update }: JobStatusUpdateFromTable) {
+    await this.#reproJobService.updateJob(jobId, update);
     this.#reload$.next();
   }
 

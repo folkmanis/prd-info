@@ -1,42 +1,45 @@
-<header>
-  <a matIconButton appRouterLinkToReturn appKeyPress="escape">
-    <mat-icon> arrow_back </mat-icon>
-  </a>
+<form [formRoot]="form">
+  <header>
+    <a matIconButton appRouterLinkToReturn appKeyPress="escape">
+      <mat-icon> arrow_back </mat-icon>
+    </a>
 
-  <div class="headline-small job-name">
-    @if (jobId()) {
-      <span> {{ jobId() }} - </span>
-    }
-    {{ value().name }}
-  </div>
-</header>
-
-<mat-divider />
-
-<app-job-form [formControl]="form" [jobId]="jobId()">
-  <mat-card column-content>
-    <mat-card-content>
-      <app-upload-progress [progress]="fileUploadProgress$ | async" />
-
-      <!-- Folderis -->
-      @if (jobId() && folderPath()) {
-        <app-folder-path [path]="folderPath()" />
+    <div class="headline-small job-name">
+      @if (jobId()) {
+        <span> {{ jobId() }} - </span>
       }
+      {{ form.name().value() }}
+    </div>
+  </header>
 
-      <app-drop-folder
-        [folders]="dropFolders()"
-        [(folder)]="selectedDropFolder"
-        [(folderActive)]="dropFolderActive"
-        [enabled]="dropFolders().length > 0 && (!!uploadRef || value().files !== null)"
-      />
-    </mat-card-content>
-  </mat-card>
-</app-job-form>
+  <mat-divider />
 
-<footer>
-  @if (jobId()) {
-    <button mat-flat-button appKeyPress="ctrlEnter" [disabled]="saveDisabled()" (click)="onUpdate()">Saglabāt</button>
-  } @else {
-    <button mat-flat-button [disabled]="saveDisabled()" appKeyPress="ctrlEnter" (click)="onCreate()">Izveidot</button>
-  }
-</footer>
+  <app-job-form [form]="form" [jobId]="jobId()" [customers]="customers()" [customerProducts]="customerProducts.value()">
+    <mat-card column-content>
+      <mat-card-content>
+        <app-upload-progress [progress]="fileUploadProgress$ | async" />
+
+        <!-- Folderis -->
+        @if (jobId() && folderPath()) {
+          <app-folder-path [path]="folderPath()" />
+        }
+
+        @let dropFolders = dropFoldersResource.value();
+        <app-drop-folder
+          [folders]="dropFolders"
+          [(folder)]="selectedDropFolder"
+          [(folderActive)]="dropFolderActive"
+          [enabled]="dropFolders.length > 0 && hasFiles()"
+        />
+      </mat-card-content>
+    </mat-card>
+  </app-job-form>
+
+  <footer>
+    @if (jobId()) {
+      <button mat-flat-button appKeyPress="ctrlEnter" [disabled]="saveDisabled()">Saglabāt</button>
+    } @else {
+      <button mat-flat-button appKeyPress="ctrlEnter" [disabled]="saveDisabled()">Izveidot</button>
+    }
+  </footer>
+</form>

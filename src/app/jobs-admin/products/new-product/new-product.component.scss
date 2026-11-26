@@ -1,0 +1,27 @@
+mat-card {
+    margin-inline: 16px;
+
+    section {
+        margin-block: 8px;
+    }
+
+    section:first-of-type {
+        margin-block-start: 24px;
+    }
+}
+
+
+.full-width {
+    width: 100%;
+}
+
+#selections {
+    display: flex;
+    column-gap: 16px;
+    flex-wrap: wrap;
+    flex: 1;
+
+    &>* {
+        min-width: 200px;
+    }
+}

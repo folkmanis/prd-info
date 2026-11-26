@@ -1,61 +1,61 @@
-<ng-container
-  [formGroup]="productForm"
-  [appProductControl]="name()"
-  (selectedProduct)="onProductSelected($event)"
+<!-- Prece -->
+@if (isSmall() === false) {
+  <div>
+    <button type="button" matIconButton class="tertiary" (click)="remove.emit()" [disabled]="form()().disabled()">
+      <mat-icon>delete_outline</mat-icon>
+    </button>
+  </div>
+}
+
+<app-product-autocomplete
+  [form]="form().name"
   [customerProducts]="customerProducts()"
->
-  <!-- Prece -->
-  @if (isSmall() === false) {
-    <div>
-      <button matIconButton class="tertiary" (click)="remove.emit()" [disabled]="productForm.disabled">
-        <mat-icon>delete_outline</mat-icon>
+  (product)="onProductNameSelected($event)"
+/>
+
+<div class="numbers">
+  <!-- Skaits -->
+  <mat-form-field class="count">
+    <input matInput [formField]="form().count" prdExpressionInput #countExpr="prdExpressionInput" />
+    <span matTextSuffix class="text-suffix"> &nbsp;{{ form().units().value() }} </span>
+    <mat-hint align="end">
+      {{ countExpr.calculatedUpdate() }}
+    </mat-hint>
+  </mat-form-field>
+
+  @if (showPrices()) {
+    <!-- Cena -->
+    <mat-form-field class="price">
+      <input matInput [formField]="form().price" prdExpressionInput #priceExpr="prdExpressionInput" />
+      <span matTextSuffix class="text-suffix"> &nbsp;&euro; </span>
+      <button
+        type="button"
+        matIconSuffix
+        matIconButton
+        matTooltip="Pievienot no cenrāža"
+        (click)="onSetPrice()"
+        [disabled]="form().name().valid() === false || form()().disabled() === true"
+      >
+        <mat-icon> keyboard_arrow_left </mat-icon>
       </button>
-    </div>
-  }
-
-  <app-product-autocomplete [customerProducts]="customerProducts()" formControlName="name" />
-
-  <div class="numbers">
-    <!-- Skaits -->
-    <mat-form-field class="count">
-      <input matInput formControlName="count" prdExpressionInput #countExpr="prdExpressionInput" />
-      <span matTextSuffix class="text-suffix"> &nbsp;{{ productForm.value.units }} </span>
       <mat-hint align="end">
-        {{ countExpr.calculatedUpdate() }}
+        {{ priceExpr.calculatedUpdate() }}
       </mat-hint>
     </mat-form-field>
 
-    @if (showPrices()) {
-      <!-- Cena -->
-      <mat-form-field class="price">
-        <input matInput formControlName="price" prdExpressionInput #priceExpr="prdExpressionInput" />
-        <span matTextSuffix class="text-suffix"> &nbsp;&euro; </span>
-        <button
-          matIconSuffix
-          matIconButton
-          matTooltip="Pievienot no cenrāža"
-          (click)="onSetPrice()"
-          [disabled]="productForm.valid !== true || productForm.disabled === true"
-        >
-          <mat-icon> keyboard_arrow_left </mat-icon>
-        </button>
-        <mat-hint align="end">
-          {{ priceExpr.calculatedUpdate() }}
-        </mat-hint>
-      </mat-form-field>
-
-      <!-- Summa -->
-      <div class="total">
-        @if (productForm.value.count && productForm.value.price) {
-          {{ productForm.value.count * productForm.value.price | currency }}
-        }
-      </div>
-    }
-  </div>
-
-  @if (isSmall()) {
-    <div>
-      <button matButton class="tertiary" (click)="remove.emit()" [disabled]="productForm.disabled">Dzēst</button>
+    <!-- Summa -->
+    <div class="total">
+      @if (computedValue(); as value) {
+        {{ value.count * value.price | currency }}
+      }
     </div>
   }
-</ng-container>
+</div>
+
+@if (isSmall()) {
+  <div>
+    <button type="button" matButton class="tertiary" (click)="remove.emit()" [disabled]="form()().disabled()">
+      Dzēst
+    </button>
+  </div>
+}

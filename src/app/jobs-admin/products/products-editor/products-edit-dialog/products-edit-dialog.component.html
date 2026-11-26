@@ -1,0 +1,62 @@
+<h2 mat-dialog-title>
+  {{ name }}
+</h2>
+
+<form [formRoot]="form">
+  <mat-dialog-content>
+    <!-- Kategorija -->
+    <section>
+      <mat-form-field class="full-width">
+        <mat-label>Kategorija</mat-label>
+        <mat-select [formField]="form.category">
+          @for (category of categories(); track category.category) {
+            <mat-option [value]="category.category">
+              {{ category.description }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </section>
+    <!-- Mērvienības -->
+    <section>
+      <mat-form-field class="full-width">
+        <mat-label>Mērvienības</mat-label>
+        <mat-select [formField]="form.units">
+          @for (unit of units(); track unit.shortName) {
+            @if (unit.disabled === false) {
+              <mat-option [value]="unit.shortName"> {{ unit.shortName }} ({{ unit.description }}) </mat-option>
+            }
+          }
+        </mat-select>
+      </mat-form-field>
+    </section>
+    <!-- Neaktīvs -->
+    <section>
+      <mat-checkbox [formField]="form.inactive"> Neaktīvs </mat-checkbox>
+    </section>
+    <!-- Apraksts -->
+    <section>
+      <mat-form-field class="full-width">
+        <mat-label>Papildus apraksts</mat-label>
+        <textarea matInput matAutosize [formField]="form.description"></textarea>
+      </mat-form-field>
+    </section>
+  </mat-dialog-content>
+
+  <mat-dialog-actions>
+    <button
+      matButton="outlined"
+      type="submit"
+      [disabled]="
+        form().valid() === false ||
+        form().pending() === true ||
+        form().disabled() ||
+        form().dirty() === false ||
+        changes() === null
+      "
+    >
+      Saglabāt
+    </button>
+    <button type="button" matButton matDialogClose>Atcelt</button>
+  </mat-dialog-actions>
+</form>

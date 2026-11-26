@@ -1,16 +1,28 @@
 <mat-form-field>
-  <input matInput [formControl]="control" [matAutocomplete]="auto" #name (focus)="onTouchFn()" />
-  <button matIconButton matIconSuffix (click)="control.setValue('')" tabindex="-1" [disabled]="control.disabled">
+  <input matInput [formField]="form()" [matAutocomplete]="auto" #name (input)="product.emit($event.target.value)" />
+  <button
+    type="button"
+    matIconButton
+    matIconSuffix
+    (click)="form()().value.set('')"
+    tabindex="-1"
+    [disabled]="form()().disabled()"
+  >
     <mat-icon> clear </mat-icon>
   </button>
-  @if (this.control.hasError('invalidProduct')) {
-    <mat-error>
-      {{ this.control.getError('invalidProduct') }}
-    </mat-error>
-  }
+  <mat-error>
+    @for (error of form()().errors(); track $index) {
+      {{ error.message }}
+    }
+  </mat-error>
 </mat-form-field>
 
-<mat-autocomplete #auto="matAutocomplete" [autoActiveFirstOption]="true">
+<mat-autocomplete
+  #auto="matAutocomplete"
+  [autoActiveFirstOption]="true"
+  requireSelection
+  (optionSelected)="onOptionSelected($event)"
+>
   <mat-optgroup label="KLIENTA">
     @for (product of firstProducts(); track product.productName) {
       <mat-option [value]="product.productName">

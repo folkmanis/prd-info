@@ -1,13 +1,13 @@
-import { Job, JobProduct } from 'src/app/jobs';
+import { JobProductSchema, JobSchema } from 'src/app/jobs';
 import { z } from 'zod';
 import { isoDateToDate, optionalString } from '../library/validator';
 import { CustomerSchema } from './customer';
 
-export const InvoiceJobSchema = Job.pick({
+export const InvoiceJobSchema = JobSchema.pick({
   jobId: true,
   name: true,
 }).extend({
-  products: JobProduct.optional(),
+  products: JobProductSchema.optional(),
   receivedDate: isoDateToDate,
 });
 

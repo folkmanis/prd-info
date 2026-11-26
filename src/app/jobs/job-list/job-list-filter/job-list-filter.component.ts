@@ -8,7 +8,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatSelect } from '@angular/material/select';
 import { isEqual } from 'lodash-es';
-import { CustomerList, ProductPartial } from 'src/app/interfaces';
+import { CustomerList, ProductList } from 'src/app/interfaces';
 import { pickNotNull } from 'src/app/library/assert-utils';
 import { AutocompleteFilterDirective } from 'src/app/library/autocomplete';
 import { DateRangePickerComponent } from 'src/app/library/date-range-picker';
@@ -64,7 +64,7 @@ export class JobListFilterComponent {
   customers = input<CustomerList[] | null>();
   protected customerNames = computed(() => this.customers()?.map((c) => c.customerName) ?? []);
 
-  products = input<ProductPartial[] | null>();
+  products = input<ProductList[] | null>();
   protected productNames = computed(() => this.products()?.map((p) => p.name) ?? []);
 
   filter = input.required<JobFilter>();

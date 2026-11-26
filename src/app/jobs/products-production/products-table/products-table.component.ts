@@ -6,7 +6,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { map } from 'rxjs/operators';
-import { JobsProduction } from '../../interfaces';
+import { JobsProductsTotals } from '../../interfaces';
 import { Totals } from '../services/totals';
 import { ProductsSortDirective } from './products-sort.directive';
 
@@ -17,18 +17,18 @@ import { ProductsSortDirective } from './products-sort.directive';
   imports: [MatTableModule, ProductsSortDirective, MatCheckboxModule, MatSortModule, DecimalPipe, CurrencyPipe],
 })
 export class ProductsTableComponent {
-  selector = new SelectionModel<JobsProduction>(true);
+  selector = new SelectionModel<JobsProductsTotals>(true);
 
   columns = ['selection', 'name', 'category', 'units', 'count', 'sum'];
   adminColumns = [...this.columns, 'total'];
 
-  data = input.required<JobsProduction[]>();
+  data = input.required<JobsProductsTotals[]>();
 
   isAdmin = input(false);
 
   totals = input.required<Totals>();
 
-  selection = input<JobsProduction[]>([]);
+  selection = input<JobsProductsTotals[]>([]);
 
   selectionChange$ = this.selector.changed.pipe(map((change) => change.source.selected));
 

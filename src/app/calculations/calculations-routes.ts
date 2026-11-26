@@ -7,10 +7,10 @@ export default [
     component: CalculationsComponent,
     pathMatch: 'full',
   },
-  {
-    path: 'job-prices',
-    loadChildren: () => import('./job-prices/job-prices-routes'),
-  },
+  // {
+  //   path: 'job-prices',
+  //   loadChildren: () => import('./job-prices/job-prices-routes'),
+  // },
   {
     path: 'plate-invoice',
     loadChildren: () => import('./plate-invoice/plate-invoice-routes'),

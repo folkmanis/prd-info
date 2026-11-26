@@ -1,34 +1,15 @@
 :host {
-    display: block;
-}
-
-
-.material {
     display: flex;
-    align-items: center;
-    min-height: 56px;
 
-    &>* {
-        margin: 0px 8px;
+    #buttons {
+        padding: 8px 8px 8px 0;
     }
 
-    & select[formControlName="materialId"] {
-        flex: 2;
+    .mat-column-name {
+        flex: 3;
     }
 
-    .number-input {
-
-        display: flex;
-
-        input[type="number"] {
-            max-width: 6em;
-        }
-
-        span {
-            text-align: right;
-            width: 4em;
-            margin-left: -4em;
-        }
+    .mat-column-buttons {
+        flex: 0 0 96px;
     }
-
 }

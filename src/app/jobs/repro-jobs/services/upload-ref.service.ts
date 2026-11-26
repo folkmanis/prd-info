@@ -130,8 +130,7 @@ export class UploadRefService {
       .onAddedToJob()
       .pipe(switchMap(() => afterAddedToJob))
       .subscribe();
-
-    this.uploadRef = uploadRef;
+    return uploadRef;
   }
 
   private uploadFile(file: File): Observable<FileUploadMessage> {

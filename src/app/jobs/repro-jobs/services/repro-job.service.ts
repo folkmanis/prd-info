@@ -1,19 +1,7 @@
-import { Service, inject } from '@angular/core';
+import { HttpResourceRef } from '@angular/common/http';
+import { Service, Signal, inject } from '@angular/core';
 import { flatten } from 'lodash-es';
-import {
-  Observable,
-  OperatorFunction,
-  concatMap,
-  distinctUntilChanged,
-  filter,
-  firstValueFrom,
-  from,
-  map,
-  of,
-  pipe,
-  reduce,
-  switchMap,
-} from 'rxjs';
+import { Observable, concatMap, firstValueFrom, from, map, of, reduce } from 'rxjs';
 import { JobFilesService } from 'src/app/filesystem';
 import {
   CustomerProduct,
@@ -25,14 +13,12 @@ import {
   ProductProductionStageMaterial,
 } from 'src/app/interfaces';
 import { MaterialsService } from 'src/app/jobs-admin/materials/services/materials.service';
-import { ProductsService } from 'src/app/services';
 import { ProductionStagesService } from 'src/app/jobs-admin/production-stages/services/production-stages.service';
-import { Job, JobProduct } from '../../interfaces';
+import { ProductsService } from 'src/app/services';
+import { Job, JobCreate, JobProduct, JobUpdate, NewJob } from '../../interfaces';
 import { JobService } from '../../services/job.service';
 
-export type PartialJob = Pick<Job, 'jobId'> & Partial<Job>;
-
-export type JobTemplate = Partial<Omit<Job, 'jobId'>>;
+type JobTemplate = Partial<NewJob>;
 
 const MAX_JOB_NAME_LENGTH = 100; // TODO take from global config
 
@@ -56,14 +42,14 @@ export class ReproJobService {
     return template ?? {};
   }
 
-  async updateJob(jobUpdate: PartialJob): Promise<Job> {
-    const update = await this.addProductionStages(jobUpdate);
+  async updateJob(jobId: number, jobUpdate: JobUpdate): Promise<Job> {
+    const update = await this.#addProductionStages(jobUpdate);
 
-    return this.#jobService.updateJob(update.jobId, update);
+    return this.#jobService.updateJob(jobId, update);
   }
 
-  async createJob(jobUpdate: Omit<Partial<Job>, 'jobId'>): Promise<Job> {
-    const update = await this.addProductionStages(jobUpdate);
+  async createJob(jobUpdate: JobCreate): Promise<Job> {
+    const update = await this.#addProductionStages(jobUpdate);
     return this.#jobService.newJob(update);
   }
 
@@ -72,19 +58,6 @@ export class ReproJobService {
       .reduce((acc, curr) => [...acc, curr.replace(/\.[^/.]+$/, '')], [] as string[])
       .reduce((acc, curr, _, names) => [...acc, curr.slice(0, MAX_JOB_NAME_LENGTH / names.length)], [] as string[])
       .join('_');
-  }
-
-  async productionStages(products: JobProduct[] = []): Promise<JobProductionStage[]> {
-    const productStages = products.map(async (product) => {
-      if (!product.name) {
-        return [];
-      }
-
-      const stages = await this.#productsService.productionStages(product.name);
-      return await Promise.all(stages.map((stage) => this.jobProductionStage(stage, product)));
-    });
-    const allStages = await Promise.all(productStages);
-    return flatten(allStages);
   }
 
   async copyToDropFolder(jobFilesPath: string[], dropFolder: string[]): Promise<boolean> {
@@ -105,50 +78,65 @@ export class ReproJobService {
     return this.#jobService.createFolder(jobId);
   }
 
-  customerProducts(): OperatorFunction<string | null, CustomerProduct[] | null> {
-    return pipe(
-      distinctUntilChanged(),
-      filter(Boolean),
-      switchMap((customer) => this.#productsService.productsCustomer(customer)),
-    );
+  customerProducts(customer: Signal<string | undefined>): HttpResourceRef<CustomerProduct[] | undefined> {
+    return this.#productsService.productsCustomerResource(customer);
   }
 
-  getDropFolders(products?: JobProduct[], customer?: string): Observable<DropFolder[]> {
-    if (!products || products.length === 0 || !customer) {
-      return of([] as DropFolder[]);
+  getDropFolders(productNames: string[], customer: string): Observable<DropFolder[]> {
+    if (productNames.length === 0) {
+      return of([]);
     }
-    return from(this.productionStages(products)).pipe(
-      switchMap((stages) =>
-        from(stages).pipe(
-          concatMap((stage) => this.#stagesService.getDropFolder(stage.productionStageId, customer)),
+    const dropFolders$ = from(productNames).pipe(
+      concatMap((productName) => this.#productsService.productionStages(productName)),
+      map((stages) => new Set(stages.map((stage) => stage.productionStageId))),
+      concatMap((stages) =>
+        from(stages.values()).pipe(
+          concatMap((productionStageId) => this.#stagesService.getDropFolder(productionStageId, customer)),
           reduce((acc, value) => [...acc, ...value], [] as DropFolder[]),
         ),
       ),
       map((folders) => this.#dropFolderSort(folders)),
     );
+    return dropFolders$;
   }
 
   async updateFilesLocation(jobId: number): Promise<Job> {
     return this.#jobFilesService.updateFolderLocation(jobId);
   }
 
-  private async addProductionStages<T extends Partial<Job>>(job: T): Promise<T> {
+  async #addProductionStages<T extends JobCreate | JobUpdate>(job: T): Promise<T> {
     if (!Array.isArray(job?.products) || job.products.length === 0) {
       return job;
     }
 
-    const productionStages = await this.productionStages(job.products);
+    const productionStages = await this.#productionStages(job.products);
     return {
       ...job,
       productionStages,
     };
   }
 
-  private async jobProductionStage(stage: ProductProductionStage, product: JobProduct): Promise<JobProductionStage> {
+  async #productionStages(products: Pick<JobProduct, 'name' | 'count'>[]): Promise<JobProductionStage[]> {
+    const productStages = products.map(async (product) => {
+      if (!product.name) {
+        return [];
+      }
+
+      const stages = await this.#productsService.productionStages(product.name);
+      return await Promise.all(stages.map((stage) => this.#jobProductionStage(stage, product)));
+    });
+    const allStages = await Promise.all(productStages);
+    return flatten(allStages);
+  }
+
+  async #jobProductionStage(
+    stage: ProductProductionStage,
+    product: Pick<JobProduct, 'count'>,
+  ): Promise<JobProductionStage> {
     const fixedAmount = stage.fixedAmount ?? 0;
     const amount = stage.amount * product.count;
 
-    const materials = await Promise.all(stage.materials.map((m) => this.productionStageMaterial(m, product.count)));
+    const materials = await Promise.all(stage.materials.map((m) => this.#productionStageMaterial(m, product.count)));
     return {
       productionStageId: stage.productionStageId,
       fixedAmount,
@@ -158,13 +146,13 @@ export class ReproJobService {
     };
   }
 
-  private async productionStageMaterial(
+  async #productionStageMaterial(
     stageMaterial: ProductProductionStageMaterial,
     productCount: number,
   ): Promise<JobProductionStageMaterial> {
     const material = await firstValueFrom(this.#materialsService.getMaterial(stageMaterial.materialId));
     const amount = stageMaterial.amount * productCount;
-    const cost = this.getMaterialCost(material, amount + stageMaterial.fixedAmount);
+    const cost = this.#getMaterialCost(material, amount + stageMaterial.fixedAmount);
     return {
       materialId: stageMaterial.materialId,
       amount,
@@ -173,7 +161,7 @@ export class ReproJobService {
     };
   }
 
-  private getMaterialCost({ prices, fixedPrice }: Material, amount: number): number {
+  #getMaterialCost({ prices, fixedPrice }: Material, amount: number): number {
     const price = [...prices].sort((a, b) => b.price - a.price).find((p) => amount >= p.min)?.price ?? 0;
     return price * amount + fixedPrice;
   }

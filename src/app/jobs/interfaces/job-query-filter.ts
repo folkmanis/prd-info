@@ -13,7 +13,6 @@ export const JobFilterSchema = z
     jobsId: stringToArray(z.number()),
     productsName: z.string(),
     category: JOB_CATEGORIES,
-    unwindProducts: z.stringbool({ truthy: ['1'], falsy: ['0'] }),
     start: stringToInt,
     limit: stringToInt,
   })

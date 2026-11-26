@@ -6,11 +6,11 @@ import { notNullOrThrow } from 'src/app/library';
 import { LoginService } from 'src/app/login';
 import { CustomersService } from 'src/app/services';
 import { ScrollTopDirective } from '../../library/scroll-to-top/scroll-top.directive';
-import { JobsProduction } from '../interfaces';
 import { FilterUpdate, ProductsFilterComponent } from './products-filter/products-filter.component';
 import { ProductsTableComponent } from './products-table/products-table.component';
 import { ProductsProductionService } from './services/products-production.service';
 import { Totals } from './services/totals';
+import { JobsProductsTotals } from '../interfaces';
 
 @Component({
   selector: 'app-products-production',
@@ -28,7 +28,7 @@ export class ProductsProductionComponent {
 
   isAdmin = toSignal(inject(LoginService).isModuleAvailable('jobs-admin'), { initialValue: false });
 
-  selection = signal<JobsProduction[]>([]);
+  selection = signal<JobsProductsTotals[]>([]);
 
   totals = computed(() => {
     const selection = this.selection();

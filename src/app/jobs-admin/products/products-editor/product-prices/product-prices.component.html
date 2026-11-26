@@ -1,44 +1,31 @@
-<table>
-  <thead>
-    <th class="customer-name">Klients</th>
-    <th class="price">Cena</th>
-    <th class="buttons"></th>
-  </thead>
+<mat-table [dataSource]="prices()" class="app-table" [trackBy]="trackByFn">
+  <!-- Klients -->
+  <ng-container matColumnDef="customerName">
+    <mat-header-cell *matHeaderCellDef> Klients </mat-header-cell>
+    <mat-cell *matCellDef="let price">
+      {{ price.customerName }}
+    </mat-cell>
+  </ng-container>
 
-  <tbody>
-    @for (control of pricesFormArray.controls; track $index) {
-      <tr>
-        <!-- Klients -->
-        <td class="customer-name">
-          <mat-select [formControl]="control.controls.customerName">
-            @for (customer of customers(); track customer.customerName) {
-              <mat-option [value]="customer.customerName" [disabled]="customer.disabled">
-                {{ customer.customerName }}
-              </mat-option>
-            }
-          </mat-select>
-        </td>
-        <!-- Cena labojama -->
-        <td class="price">
-          <input [formControl]="control.controls.price" type="number" appInput />
-        </td>
-        <!-- Pogas -->
-        <td class="buttons">
-          <button matIconButton (click)="removePrice($index)" class="tertiary">
-            <mat-icon>delete_outline</mat-icon>
-          </button>
-        </td>
-      </tr>
-    }
-  </tbody>
+  <!-- Cena -->
+  <ng-container matColumnDef="price">
+    <mat-header-cell *matHeaderCellDef> Cena </mat-header-cell>
+    <mat-cell *matCellDef="let price"> {{ price.price | currency }}/{{ units() }} </mat-cell>
+  </ng-container>
 
-  <tfoot>
-    <tr>
-      <td colspan="3">
-        @if (pricesFormArray.hasError('duplicates')) {
-          <span class="error"> Atkārtoti norādīts klients {{ pricesFormArray.getError('duplicates') }} </span>
-        }
-      </td>
-    </tr>
-  </tfoot>
-</table>
+  <!-- Pogas -->
+  <ng-container matColumnDef="buttons">
+    <mat-header-cell *matHeaderCellDef></mat-header-cell>
+    <mat-cell *matCellDef="let price; index as idx">
+      <button matIconButton (click)="updatePrice(idx)">
+        <mat-icon>edit</mat-icon>
+      </button>
+      <button matIconButton appConfirmation="delete" (appConfirmedClick)="removePrice(idx)" class="tertiary">
+        <mat-icon>delete_outline</mat-icon>
+      </button>
+    </mat-cell>
+  </ng-container>
+
+  <mat-header-row *matHeaderRowDef="displayedColumns" />
+  <mat-row *matRowDef="let price; columns: displayedColumns" />
+</mat-table>

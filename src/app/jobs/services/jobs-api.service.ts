@@ -1,45 +1,51 @@
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { inject, Service, Signal } from '@angular/core';
 import { isEqual } from 'lodash-es';
-import { firstValueFrom, map, Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { getAppParams } from 'src/app/app-params';
 import { cacheable, httpFilter, httpResponseRequest, validateAsync, validatorFn } from 'src/app/library';
 import { z } from 'zod';
 import {
   Job,
+  JobBulkUpdate,
+  JobBulkUpdateResponse,
+  JobBulkUpdateResponseSchema,
+  JobBulkUpdateSchema,
+  JobCreate,
+  JobCreateSchema,
   JobFilter,
   JobFilterSchema,
-  JobPartial,
-  JobsProduction,
+  JobList,
+  JobListSchema,
+  JobListUnwinded,
+  JobListUnwindedSchema,
+  JobSchema,
   JobsProductionFilter,
   JobsProductionFilterSchema,
+  JobsProductsTotals,
+  JobsProductsTotalsSchema,
   JobsWithoutInvoicesTotals,
-  JobUnwindedPartial,
+  JobsWithoutInvoicesTotalsSchema,
+  JobUpdate,
+  JobUpdateSchema,
 } from '../interfaces';
 import { JobsUserPreferences } from '../interfaces/jobs-user-preferences';
-
-export const JobUpdateParamsSchema = z.object({
-  createFolder: z.stringbool().optional(),
-});
-export type JobUpdateParams = z.infer<typeof JobUpdateParamsSchema>;
 
 @Service()
 export class JobsApiService {
   #path = getAppParams('apiPath') + 'jobs/';
   #http = inject(HttpClient);
 
-  getAll(filter: JobFilter = {}): Promise<JobPartial[]> {
-    filter.unwindProducts = false;
+  getAll(filter: JobFilter = {}): Promise<JobList[]> {
     const options = httpFilter(JobFilterSchema, filter);
     const response$ = this.#http.get(this.#path, options);
-    return validateAsync(JobPartial.array(), response$);
+    return validateAsync(JobListSchema.array(), response$);
   }
 
-  getAllUnwinded(filter: JobFilter = {}): Promise<JobUnwindedPartial[]> {
-    filter.unwindProducts = true;
+  getAllUnwinded(filter: JobFilter = {}): Promise<JobListUnwinded[]> {
     const options = httpFilter(JobFilterSchema, filter);
-    const response$ = this.#http.get(this.#path, options);
-    return validateAsync(JobUnwindedPartial.array(), response$);
+    const response$ = this.#http.get(this.#path + 'unwinded/', options);
+    return validateAsync(JobListUnwindedSchema.array(), response$);
   }
 
   getJobsCount(filter?: JobFilter): Observable<{ count: number }> {
@@ -48,97 +54,97 @@ export class JobsApiService {
     return response$.pipe(map(validatorFn(z.object({ count: z.number().nonnegative() }))));
   }
 
-  jobsResource(filter: Signal<JobFilter | undefined>): HttpResourceRef<JobPartial[] | undefined> {
-    return this.#jobsResource(filter, false, validatorFn(JobPartial.array()));
+  getJobsCountUnwinded(filter?: JobFilter): Observable<{ count: number }> {
+    const options = httpFilter(JobFilterSchema, filter);
+    const response$ = this.#http.get(this.#path + 'unwinded/count', options);
+    return response$.pipe(map(validatorFn(z.object({ count: z.number().nonnegative() }))));
   }
 
-  jobsUnwindedResource(filter: Signal<JobFilter | undefined>): HttpResourceRef<JobUnwindedPartial[] | undefined> {
-    return this.#jobsResource(filter, true, validatorFn(JobUnwindedPartial.array()));
-  }
-
-  #jobsResource<P extends boolean, Result = P extends false ? JobPartial : JobUnwindedPartial>(
-    filter: Signal<JobFilter | undefined>,
-    unwindProducts: P,
-    parse: (value: unknown) => Result[],
-  ): HttpResourceRef<Result[] | undefined> {
+  jobsResource(filter: Signal<JobFilter | undefined>): HttpResourceRef<JobList[] | undefined> {
     return httpResource(
-      () => {
-        const f = filter();
-        if (!f) return;
-        const options = httpFilter(JobFilterSchema, f).setParam('unwindProducts', unwindProducts ? '1' : '0');
-        return httpResponseRequest(this.#path, options);
-      },
+      () => (filter() ? httpResponseRequest(this.#path, httpFilter(JobFilterSchema, filter())) : undefined),
       {
+        parse: validatorFn(JobListSchema.array()),
         equal: isEqual,
-        parse,
       },
     );
   }
 
-  async updateMany(jobs: Partial<Job>[], params?: JobUpdateParams): Promise<number> {
-    const options = httpFilter(JobUpdateParamsSchema, params);
-    const response = await firstValueFrom(this.#http.patch<{ count: number }>(this.#path, jobs, options));
-    return response.count;
+  jobsUnwindedResource(filter: Signal<JobFilter | undefined>): HttpResourceRef<JobListUnwinded[] | undefined> {
+    return httpResource(
+      () =>
+        filter() ? httpResponseRequest(this.#path + 'unwinded/', httpFilter(JobFilterSchema, filter())) : undefined,
+      {
+        parse: validatorFn(JobListUnwindedSchema.array()),
+        equal: isEqual,
+      },
+    );
   }
 
-  getOne(jobId: number) {
+  updateMany(jobs: JobBulkUpdate[]): Promise<JobBulkUpdateResponse> {
+    const data = JobBulkUpdateSchema.array().encode(jobs);
+    const response$ = this.#http.patch(this.#path, data);
+    return validateAsync(JobBulkUpdateResponseSchema, response$);
+  }
+
+  getOne(jobId: number): Promise<Job> {
     const data$ = this.#http.get(this.#path + jobId);
-    return validateAsync(Job, data$);
+    return validateAsync(JobSchema, data$);
   }
 
-  insertOne(job: Partial<Job>, params: JobUpdateParams): Promise<Job> {
-    const options = httpFilter(JobUpdateParamsSchema, params);
-    const data$ = this.#http.put<Job>(this.#path, job, options);
-    return validateAsync(Job, data$);
+  insertOne(job: JobCreate): Promise<Job> {
+    const data = JobCreateSchema.encode(job);
+    const response$ = this.#http.put(this.#path, data);
+    return validateAsync(JobSchema, response$);
   }
 
-  updateOne(jobId: number, job: Partial<Job>, params: JobUpdateParams): Promise<Job> {
-    const options = httpFilter(JobUpdateParamsSchema, params);
-    const data$ = this.#http.patch(this.#path + jobId, job, options);
-    return validateAsync(Job, data$);
+  updateOne(jobId: number, job: JobUpdate): Promise<Job> {
+    const data = JobUpdateSchema.encode(job);
+    const respone$ = this.#http.patch(this.#path + jobId, data);
+    return validateAsync(JobSchema, respone$);
   }
 
   createFolder(jobId: number): Promise<Job> {
-    const data$ = this.#http.patch<Job>(this.#path + jobId + '/createFolder', {});
-    return validateAsync(Job, data$);
+    const response$ = this.#http.patch(this.#path + jobId + '/createFolder', {});
+    return validateAsync(JobSchema, response$);
   }
 
   jobsWithoutInvoicesTotals(): Observable<JobsWithoutInvoicesTotals[]> {
     return this.#http
       .get(this.#path + 'jobs-without-invoices-totals', cacheable())
-      .pipe(map(validatorFn(JobsWithoutInvoicesTotals.array())));
+      .pipe(map(validatorFn(JobsWithoutInvoicesTotalsSchema.array())));
   }
 
   getJobsProductionSummaryResource(
     filter: Signal<JobsProductionFilter | undefined>,
-  ): HttpResourceRef<JobsProduction[] | undefined> {
+  ): HttpResourceRef<JobsProductsTotals[] | undefined> {
     return httpResource(
       () => {
         const f = filter();
         if (!f) return;
         const params = httpFilter(JobsProductionFilterSchema, f);
-        return httpResponseRequest(this.#path + 'products', params);
+        return httpResponseRequest(this.#path + 'products/', params);
       },
       {
-        parse: validatorFn(JobsProduction.array()),
+        parse: validatorFn(JobsProductsTotalsSchema.array()),
         equal: isEqual,
       },
     );
   }
 
-  jobsProductionSummary(filter: JobFilter): Observable<JobsProduction[]> {
+  jobsProductionSummary(filter: JobFilter): Observable<JobsProductsTotals[]> {
     const params = httpFilter(JobFilterSchema, filter);
-    const data$ = this.#http.get(this.#path + 'products', params);
-    return data$.pipe(map(validatorFn(JobsProduction.array())));
+    const data$ = this.#http.get(this.#path + 'products/', params);
+    return data$.pipe(map(validatorFn(JobsProductsTotalsSchema.array())));
   }
 
   getUserPreferences(): Promise<JobsUserPreferences> {
-    const data$ = this.#http.get(this.#path + 'preferences');
+    const data$ = this.#http.get(this.#path + 'preferences/');
     return validateAsync(JobsUserPreferences, data$);
   }
 
   setUserPreferences(preferences: JobsUserPreferences): Promise<JobsUserPreferences> {
-    const data$ = this.#http.patch(this.#path + 'preferences', preferences);
+    const data$ = this.#http.patch(this.#path + 'preferences/', preferences);
     return validateAsync(JobsUserPreferences, data$);
   }
 }

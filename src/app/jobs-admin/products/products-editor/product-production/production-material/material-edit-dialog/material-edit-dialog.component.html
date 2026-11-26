@@ -1,0 +1,43 @@
+<h2 mat-dialog-title>Ražošanas posms</h2>
+<form [formRoot]="form">
+  <mat-dialog-content>
+    <section>
+      <mat-form-field class="full-width">
+        <mat-label> Materiāls </mat-label>
+        <mat-select [formField]="form.materialId">
+          @for (material of materials; track $index) {
+            <mat-option [value]="material._id">
+              {{ material.name }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </section>
+    <section>
+      <mat-form-field class="full-width">
+        <mat-label> Nemainīgs daudzums </mat-label>
+        <input matInput type="number" [formField]="form.fixedAmount" />
+        <mat-error>
+          @for (err of form.fixedAmount().errors(); track $index) {
+            {{ err.message }}
+          }
+        </mat-error>
+      </mat-form-field>
+    </section>
+    <section>
+      <mat-form-field class="full-width">
+        <mat-label> Daudzums vienai vienībai </mat-label>
+        <input matInput type="number" [formField]="form.amount" />
+        <mat-error>
+          @for (err of form.amount().errors(); track $index) {
+            {{ err.message }}
+          }
+        </mat-error>
+      </mat-form-field>
+    </section>
+  </mat-dialog-content>
+  <mat-dialog-actions>
+    <button type="submit" matButton [disabled]="form().valid() === false">Saglabāt</button>
+    <button type="button" matButton class="tertiary" matDialogClose>Atcelt</button>
+  </mat-dialog-actions>
+</form>

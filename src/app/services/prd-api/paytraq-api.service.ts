@@ -1,10 +1,10 @@
-import { HttpClient } from '@angular/common/http';
-import { inject, Service } from '@angular/core';
+import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
+import { inject, Service, Signal } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { getAppParams } from 'src/app/app-params';
 import * as Pt from 'src/app/interfaces/paytraq';
-import { cacheable, httpParams } from 'src/app/library';
+import { cacheable, httpParams, httpResponseRequest, rxValidator, stringToInt, validatorFn } from 'src/app/library';
 
 function asArray<T>(val: T | T[]): T[] {
   return Array.isArray(val) ? val : [val];
@@ -29,11 +29,28 @@ export class PaytraqApiService {
     return shippingAddresses.length > 0 ? asArray(shippingAddresses[0].shippingAddress) : [];
   }
 
-  getProducts(filter?: Pt.RequestOptions): Observable<Pt.PaytraqProducts> {
+  getProducts(filter?: Pt.RequestOptions): Observable<Pt.PaytraqProductItem[]> {
     const query = Pt.RequestOptionsSchema.optional().encode(filter);
-    return this.http
-      .get<{ products: Pt.PaytraqProducts }>(this.path + 'products', httpParams(query).cacheable())
-      .pipe(map((data) => data.products));
+    return this.http.get(this.path + 'products/', httpParams(query).cacheable()).pipe(
+      rxValidator(Pt.PaytraqProductsSchema),
+      map((data) => data.products?.product ?? []),
+    );
+  }
+
+  productResource(productId: Signal<number | undefined>): HttpResourceRef<Pt.PaytraqProductItem | undefined> {
+    return httpResource(
+      () => {
+        const id = productId();
+        if (typeof id !== 'number') {
+          return undefined;
+        }
+        const path = this.path + 'products/' + stringToInt.encode(id);
+        return httpResponseRequest(path, cacheable());
+      },
+      {
+        parse: validatorFn(Pt.PaytraqProductSchema.transform((data) => data.product)),
+      },
+    );
   }
 
   async getSale(id: number): Promise<Pt.PaytraqInvoice> {

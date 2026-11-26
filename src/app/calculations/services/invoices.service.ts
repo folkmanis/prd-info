@@ -3,7 +3,7 @@ import { inject, Service } from '@angular/core';
 import { firstValueFrom, map, Observable } from 'rxjs';
 import { InvoiceCreate, InvoiceForReport, InvoicesFilter, InvoiceUpdate } from 'src/app/interfaces';
 import { PaytraqInvoice, Sale } from 'src/app/interfaces/paytraq';
-import { JobFilter, JobService, JobsWithoutInvoicesTotals, JobUnwindedPartial } from 'src/app/jobs';
+import { JobFilter, JobService, JobsWithoutInvoicesTotals, JobListUnwinded } from 'src/app/jobs';
 import { FilterInput, notNullOrThrow, numberOrDefaultZero, numberOrThrow, toFilterSignal } from 'src/app/library';
 import { InvoicesApiService } from 'src/app/services/prd-api/invoices-api.service';
 import { PaytraqApiService } from 'src/app/services/prd-api/paytraq-api.service';
@@ -21,7 +21,7 @@ export class InvoicesService {
     return this.#jobService.getJobsWithoutInvoicesTotals().pipe(map((totals) => totals.filter((t) => t.totals > 0)));
   }
 
-  jobsUnwindedResource(filter: FilterInput<JobFilter>): HttpResourceRef<JobUnwindedPartial[] | undefined> {
+  jobsUnwindedResource(filter: FilterInput<JobFilter>): HttpResourceRef<JobListUnwinded[] | undefined> {
     return this.#jobService.getJobsUnwindedResource(filter);
   }
 

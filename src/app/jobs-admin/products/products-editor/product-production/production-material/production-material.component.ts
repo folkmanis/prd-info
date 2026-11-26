@@ -1,115 +1,61 @@
-import { ChangeDetectorRef, Component, inject, input } from '@angular/core';
-import {
-  ControlValueAccessor,
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  NG_VALIDATORS,
-  NG_VALUE_ACCESSOR,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validator,
-  Validators,
-} from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
+import { Component, inject, input, model } from '@angular/core';
+import { MatIconButton, MatMiniFabButton } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
-import { MatTooltip } from '@angular/material/tooltip';
+import { MatTableModule } from '@angular/material/table';
+import { firstValueFrom } from 'rxjs';
 import { MaterialList, ProductProductionStageMaterial } from 'src/app/interfaces';
-import { SelectDirective } from 'src/app/library/directives/select.directive';
-import { ProductsService } from 'src/app/services';
-import { MaterialUnitsDirective } from './material-units.directive';
-
-type MaterialGroup = FormGroup<{
-  [key in keyof ProductProductionStageMaterial]: FormControl<ProductProductionStageMaterial[key]>;
-}>;
+import {
+  MaterialEditDialogComponent,
+  MaterialEditDialogData,
+} from './material-edit-dialog/material-edit-dialog.component';
 
 @Component({
   selector: 'app-production-material',
   templateUrl: './production-material.component.html',
   styleUrls: ['./production-material.component.scss'],
-  imports: [ReactiveFormsModule, MaterialUnitsDirective, SelectDirective, MatIcon, MatButtonModule, MatTooltip],
-  providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: ProductionMaterialComponent,
-      multi: true,
-    },
-    {
-      provide: NG_VALIDATORS,
-      useExisting: ProductionMaterialComponent,
-      multi: true,
-    },
-  ],
+  imports: [MatIconButton, MatIcon, MatMiniFabButton, MatTableModule],
 })
-export class ProductionMaterialComponent implements ControlValueAccessor, Validator {
-  #fb = inject(FormBuilder).nonNullable;
-  #chDetector = inject(ChangeDetectorRef);
-  #productsService = inject(ProductsService);
-
-  form = this.#fb.array<MaterialGroup>([]);
+export class ProductionMaterialComponent {
+  #dialog = inject(MatDialog);
 
   materials = input<MaterialList[]>([]);
+  productProductionStagesMaterials = model.required<ProductProductionStageMaterial[]>();
 
-  trackByFn = (idx: number) => this.form.controls[idx];
+  protected tableColumns = ['name', 'amount', 'fixedAmount', 'buttons'];
 
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  touchFn = () => {};
+  getMaterialName = (id: string, materials: MaterialList[]) => materials.find((m) => m._id === id)?.name;
+  getMaterial = (id: string, materials: MaterialList[]) => materials.find((m) => m._id === id);
 
-  writeValue(obj: ProductProductionStageMaterial[]): void {
-    this.initControl(obj);
-    this.#chDetector.markForCheck();
-  }
-
-  registerOnChange(fn: (obj: unknown) => void): void {
-    this.form.valueChanges.subscribe(fn);
-  }
-
-  registerOnTouched(fn: () => void): void {
-    this.touchFn = fn;
-  }
-
-  setDisabledState(isDisabled: boolean): void {
-    if (isDisabled) {
-      this.form.disable({ emitEvent: false });
-    } else {
-      this.form.enable({ emitEvent: false });
+  async onNewMaterial() {
+    const dialogData: MaterialEditDialogData = {
+      materials: this.materials(),
+      productProductionStagesMaterial: {
+        materialId: '',
+        amount: NaN,
+        fixedAmount: NaN,
+      },
+    };
+    const dialogRef = this.#dialog.open(MaterialEditDialogComponent, { data: dialogData });
+    const result: ProductProductionStageMaterial | undefined = await firstValueFrom(dialogRef.afterClosed());
+    if (result) {
+      this.productProductionStagesMaterials.update((ms) => ms.concat(result));
     }
   }
 
-  validate(): ValidationErrors | null {
-    if (this.form.valid) {
-      return null;
-    } else {
-      return {
-        materials: this.form.controls.filter((c) => !c.valid).map((c) => c.errors),
-      };
+  async onDeleteMaterial(material: ProductProductionStageMaterial) {
+    this.productProductionStagesMaterials.update((ms) => ms.filter((m) => m !== material));
+  }
+
+  async onEditMaterial(material: ProductProductionStageMaterial) {
+    const dialogData: MaterialEditDialogData = {
+      materials: this.materials(),
+      productProductionStagesMaterial: material,
+    };
+    const dialogRef = this.#dialog.open(MaterialEditDialogComponent, { data: dialogData });
+    const result: ProductProductionStageMaterial | undefined = await firstValueFrom(dialogRef.afterClosed());
+    if (result) {
+      this.productProductionStagesMaterials.update((ms) => ms.map((m) => (m === material ? result : m)));
     }
-  }
-
-  onNewMaterial() {
-    this.form.push(this.materialGroup());
-    this.#chDetector.markForCheck();
-  }
-
-  onDeleteMaterial(idx: number) {
-    this.form.removeAt(idx);
-    this.#chDetector.markForCheck();
-  }
-
-  private initControl(materials: ProductProductionStageMaterial[]) {
-    if (this.form.length === materials.length) {
-      this.form.setValue(materials, { emitEvent: false });
-    } else {
-      this.form.clear({ emitEvent: false });
-      materials.forEach((m) => this.form.push(this.materialGroup(m), { emitEvent: false }));
-    }
-  }
-
-  private materialGroup(material = this.#productsService.newProductProductionStageMaterial()): MaterialGroup {
-    return this.#fb.group({
-      materialId: [material.materialId, [Validators.required]],
-      amount: [material.amount, [Validators.required, Validators.min(0)]],
-      fixedAmount: [material.fixedAmount, [Validators.required, Validators.min(0)]],
-    });
   }
 }
