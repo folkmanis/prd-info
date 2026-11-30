@@ -1,10 +1,10 @@
 <mat-form-field>
-  <input matInput [formField]="form()" [matAutocomplete]="auto" #name (input)="product.emit($event.target.value)" />
+  <input matInput [formField]="form()" [matAutocomplete]="auto" #name (input)="productInput.set($event.target.value)" />
   <button
     type="button"
     matIconButton
     matIconSuffix
-    (click)="form()().value.set('')"
+    (click)="name.value = ''; productInput.set('')"
     tabindex="-1"
     [disabled]="form()().disabled()"
   >
