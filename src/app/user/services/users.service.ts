@@ -1,24 +1,16 @@
 import { inject, Service, Signal } from '@angular/core';
 import { SchemaPath } from '@angular/forms/signals';
-import { firstValueFrom, map, Observable } from 'rxjs';
-import { User, UserUpdate } from 'src/app/interfaces';
+import { firstValueFrom } from 'rxjs';
 import { FilterInput, toFilterSignal } from 'src/app/library';
-import { UsersApiService, UsersFilter } from 'src/app/services/prd-api/users-api.service';
-import { XmfSearchService } from 'src/app/xmf-search/services/xmf-search.service';
+import { User, UserCreate, UsersFilter, UserUpdate } from '../interfaces';
+import { UsersApiService } from './users-api.service';
 
 @Service()
 export class UsersService {
   #api = inject(UsersApiService);
-  #xmfService = inject(XmfSearchService);
 
   getUsersResource(filter?: FilterInput<UsersFilter | undefined>) {
     return this.#api.usersResource(toFilterSignal(filter));
-  }
-
-  getXmfCustomers(): Observable<{ name: string; value: string }[]> {
-    return this.#xmfService
-      .getXmfCustomers()
-      .pipe(map((customers) => customers.map((cust) => ({ name: cust || 'Nenoteikts', value: cust }))));
   }
 
   getUser(username: string): Promise<User> {
@@ -35,7 +27,7 @@ export class UsersService {
     return this.getUser(username);
   }
 
-  async addUser(data: Partial<User>): Promise<User> {
+  async addUser(data: UserCreate): Promise<User> {
     const user = await this.#api.insertOne(data);
     return this.getUser(user.username);
   }
@@ -49,7 +41,7 @@ export class UsersService {
   }
 
   deleteSessions(username: string, sessionIds: string[]): Promise<number> {
-    return this.#api.deleteSessions(username, sessionIds);
+    return this.#api.deleteSessions(username, { ids: sessionIds });
   }
 
   uploadToFirestore(username: string) {

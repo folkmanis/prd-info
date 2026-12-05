@@ -1,0 +1,19 @@
+<h2 matDialogTitle>Klienti no XMF datiem</h2>
+<form [formRoot]="form">
+  <mat-dialog-content>
+    <mat-selection-list [formField]="form.customers">
+      @for (customer of xmfCustomers$ | async; track customer.value) {
+        <mat-list-option [value]="customer.value">
+          {{ customer.name }}
+        </mat-list-option>
+      }
+    </mat-selection-list>
+  </mat-dialog-content>
+  <mat-dialog-actions>
+    <button matButton type="submit" [showProgress]="busy()" [disabled]="form().valid() === false || changes() === null">
+      Saglabāt
+      <app-pending-suffix progressIndicator />
+    </button>
+    <button matButton type="button" matDialogClose class="tertiary">Atcelt</button>
+  </mat-dialog-actions>
+</form>

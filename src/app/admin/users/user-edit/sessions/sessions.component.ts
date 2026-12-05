@@ -3,14 +3,13 @@ import { Component, computed, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
-import { UserSession } from 'src/app/interfaces';
-import { ConfirmationDirective } from 'src/app/library/confirmation-dialog';
+import { UserSession } from 'src/app/user';
 
 @Component({
   selector: 'app-sessions',
   templateUrl: './sessions.component.html',
   styleUrls: ['./sessions.component.scss'],
-  imports: [DatePipe, MatListModule, MatButtonModule, MatIconModule, ConfirmationDirective],
+  imports: [DatePipe, MatListModule, MatButtonModule, MatIconModule],
 })
 export class SessionsComponent {
   sessions = input([] as UserSession[]);
@@ -21,12 +20,12 @@ export class SessionsComponent {
 
   deleteSession = output<string[]>();
 
-  protected deleteAllDisabled = computed(
+  deleteAllDisabled = computed(
     () =>
       this.disabled() || this.sessions().length === 0 || this.sessions().every((s) => s._id === this.currentSession()),
   );
 
-  protected onDeleteAll() {
+  deleteAll() {
     if (this.disabled()) {
       return;
     }

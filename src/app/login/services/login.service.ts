@@ -1,18 +1,18 @@
 import { computed, inject, Service, Signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, catchError, map, merge, Observable, of, shareReplay, Subject, switchMap } from 'rxjs';
-import { LoginUser, LoginUserUpdate } from 'src/app/interfaces';
 import { Login } from '../login.interface';
 import { LoginApiService } from './login-api.service';
+import { SystemModules, User, UserSelfChangeable } from 'src/app/user/interfaces';
 
 @Service()
 export class LoginService {
   private api = inject(LoginApiService);
 
-  private loginUpdate$ = new Subject<LoginUser | null>();
+  private loginUpdate$ = new Subject<User | null>();
   private reload$ = new BehaviorSubject<void>(undefined);
 
-  user$: Observable<LoginUser | null> = merge(
+  user$: Observable<User | null> = merge(
     this.reload$.pipe(switchMap(() => this.api.getLogin())),
     this.loginUpdate$,
   ).pipe(
@@ -21,9 +21,9 @@ export class LoginService {
   );
   user = toSignal(this.user$);
 
-  isModule = (module: string): Signal<boolean> => computed(() => !!this.user()?.preferences.modules.includes(module));
+  isModule = (module: SystemModules): Signal<boolean> => computed(() => !!this.user()?.modules.includes(module));
 
-  async logIn(login: Login): Promise<LoginUser> {
+  async logIn(login: Login): Promise<User> {
     const user = await this.api.login(login);
     this.loginUpdate$.next(user);
     return user;
@@ -39,14 +39,14 @@ export class LoginService {
   }
 
   isModuleAvailable(module?: string): Observable<boolean> {
-    return this.user$.pipe(map((user) => !!module && !!user?.preferences.modules.includes(module)));
+    return this.user$.pipe(map((user) => !!module && !!user?.modules.includes(module as SystemModules)));
   }
 
   sessionToken(): Observable<string> {
     return this.api.getSessionToken();
   }
 
-  async updateUser(update: LoginUserUpdate): Promise<LoginUser> {
+  async updateUser(update: UserSelfChangeable): Promise<User> {
     const user = await this.api.patchUser(update);
     this.loginUpdate$.next(user);
     return user;

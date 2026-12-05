@@ -1,6 +1,7 @@
+import { SystemModules } from './system-modules';
+
 export interface UserModule {
-  name: string;
+  name: SystemModules;
   description: string; // Garais apraksts
   route: string;
-  childMenu?: UserModule[];
 }

@@ -1,0 +1,108 @@
+<h2 matDialogTitle>
+  @if (userName) {
+    {{ userName }}
+  } @else {
+    Jauns lietotājs
+  }
+</h2>
+
+<form [formRoot]="form">
+  <mat-dialog-content>
+    <!-- Lietotājvārds -->
+    @if (isNew) {
+      <section>
+        <mat-form-field class="full-width">
+          <mat-label> Lietotājvārds </mat-label>
+          <input [formField]="form.username" matInput />
+          <mat-error>
+            @for (error of form.username().errors(); track $index) {
+              {{ error.message }}
+            }
+          </mat-error>
+        </mat-form-field>
+      </section>
+    }
+
+    <section>
+      <!-- Pilns vārds -->
+      <mat-form-field class="full-width">
+        <mat-label> Pilns vārds </mat-label>
+        <input [formField]="form.name" matInput autocomplete="off" />
+      </mat-form-field>
+    </section>
+
+    <!-- Parole jaunam lietotājam -->
+    @if (isNew) {
+      <section>
+        <mat-form-field>
+          <mat-label>Parole</mat-label>
+          <input [type]="hidePassword ? 'password' : 'text'" [formField]="form.password.password" />
+          <button matIconButton matSuffix (click)="hidePassword = !hidePassword" tabindex="-1">
+            <mat-icon>
+              {{ hidePassword ? 'visibility_off' : 'visibility_on' }}
+            </mat-icon>
+          </button>
+          <mat-error>
+            @for (err of form.password.password().errors(); track $index) {
+              {{ err.message }}
+            }
+          </mat-error>
+        </mat-form-field>
+
+        <!-- Parole atkārtoti -->
+        <mat-form-field>
+          <mat-label>Parole atkārtoti</mat-label>
+          <input [type]="hidePassword ? 'password' : 'text'" [formField]="form.password.confirmation" />
+          <button matIconButton matSuffix (click)="hidePassword = !hidePassword" tabindex="-1">
+            <mat-icon>
+              {{ hidePassword ? 'visibility_off' : 'visibility_on' }}
+            </mat-icon>
+          </button>
+
+          <mat-error>
+            @for (err of form.password.confirmation().errors(); track $index) {
+              {{ err.message }}
+            }
+          </mat-error>
+        </mat-form-field>
+      </section>
+    }
+
+    <!-- Tumas režīms -->
+    <section>
+      <mat-checkbox [formField]="form.prefersDarkMode"> Tumšais režīms </mat-checkbox>
+      <!-- Neaktīvs -->
+      <mat-checkbox [formField]="form.userDisabled"> Neaktīvs </mat-checkbox>
+    </section>
+
+    <!-- e-pasts -->
+    <section>
+      <mat-form-field class="full-width">
+        <mat-label> e-pasts </mat-label>
+        <input matInput [formField]="form.eMail" type="email" />
+        <mat-error>
+          @for (error of form.eMail().errors(); track $index) {
+            {{ error.message }}
+          }
+        </mat-error>
+      </mat-form-field>
+    </section>
+    <!-- Pieejamie moduļi -->
+    <section>
+      <mat-form-field class="full-width">
+        <mat-label>Pieejamie moduļi</mat-label>
+        <mat-select [formField]="form.modules" multiple>
+          @for (module of userModules; track $index) {
+            <mat-option [value]="module.route">
+              {{ module.name }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </section>
+  </mat-dialog-content>
+  <mat-dialog-actions>
+    <button type="submit" matButton [disabled]="form().valid() === false || changes() === null">Saglabāt</button>
+    <button type="button" matButton matDialogClose class="tertiary">Atcelt</button>
+  </mat-dialog-actions>
+</form>

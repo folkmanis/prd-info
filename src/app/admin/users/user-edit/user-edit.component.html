@@ -1,149 +1,73 @@
-<app-simple-content-container buttons>
-  <div appSimpleContentContainerToolbar>
-    <button
-      matButton="outlined"
-      (click)="onSave()"
-      [disabled]="busy() || changes() === null || userForm().valid() === false"
-    >
-      Saglabāt
-    </button>
-    <button matButton (click)="onReset()" class="tertiary" [disabled]="busy() || changes() === null">Atiestatīt</button>
-  </div>
-
+<app-simple-content-container>
   <div class="container">
     <!-- Lietotājvārds -->
     <h2>
-      @if (isNew()) {
-        <mat-form-field>
-          <mat-label> Lietotājvārds </mat-label>
-          <input [formField]="userForm.username" matInput autocomplete="off" />
-          <mat-error>
-            @for (error of userForm.username().errors(); track $index) {
-              {{ error.message }}
-            }
-          </mat-error>
-        </mat-form-field>
-      } @else {
-        {{ userForm.username().value() }}
-      }
+      {{ user().username }}
     </h2>
 
     <!-- Pilns vārds -->
     <mat-card>
       <mat-card-content>
-        <mat-form-field>
-          <mat-label> Pilns vārds </mat-label>
-          <input [formField]="userForm.name" matInput autocomplete="off" />
-        </mat-form-field>
+        <p>Vārds: {{ user().name }}</p>
+        <p>
+          Tumšais režīms:
+          @if (user().prefersDarkMode) {
+            <mat-icon class="tertiary"> mode_night </mat-icon>
+          } @else {
+            <mat-icon> light_mode </mat-icon>
+          }
+        </p>
+        <p>
+          e-pasts:
+          @if (user().eMail; as eMail) {
+            {{ eMail }}
+          } @else {
+            <span class="tertiary"> nav norādīts </span>
+          }
+        </p>
+        <p>
+          Aktīvs:
+          @if (user().userDisabled) {
+            <mat-icon class="tertiary"> person_off </mat-icon>
+          } @else {
+            <mat-icon> person_check </mat-icon>
+          }
+        </p>
+        <!-- Pieejamie moduļi -->
+        <p></p>
       </mat-card-content>
+      <mat-card-actions>
+        <button matButton (click)="onUpdateGeneralSettings()" [disabled]="busy()">Labot</button>
+        <!-- Paroles maiņa -->
+        <button
+          matButton="elevated"
+          appPasswordInput
+          [passwordMinimumLength]="3"
+          (appPasswordChange)="onPasswordChange($event)"
+          [disabled]="busy()"
+        >
+          Mainīt paroli
+        </button>
+        <!-- Saglabāt Firestore -->
+        @if (hasModule('kastes')) {
+          <button matButton="elevated" (click)="onUploadToFirestore()" [disabled]="busy()">Saglabāt lietotnē</button>
+        }
+        <!-- Xmf lietotājs -->
+        @if (hasModule('xmf-search')) {
+          <button matButton (click)="onXmfSettings()" [disabled]="busy()">XMF iestatījumi</button>
+        }
+        <!-- Dzēšana -->
+        <button
+          matButton="elevated"
+          class="tertiary"
+          [disabled]="busy()"
+          appConfirmation
+          (appConfirmedClick)="onDeleteUser()"
+        >
+          Dzēst lietotāju
+        </button>
+      </mat-card-actions>
     </mat-card>
-
-    <mat-card>
-      <!-- Parole jaunam lietotājam -->
-      @if (isNew()) {
-        <mat-card-header>
-          <mat-card-title> Parole </mat-card-title>
-        </mat-card-header>
-        <mat-card-content>
-          <app-password-input-group [formField]="userForm.password"></app-password-input-group>
-        </mat-card-content>
-      } @else {
-        <mat-card-content>
-          <div class="button-row">
-            <!-- Paroles maiņa -->
-            <button
-              matButton="elevated"
-              appPasswordInput
-              [passwordMinimumLength]="3"
-              (appPasswordChange)="onPasswordChange($event)"
-              [disabled]="busy() || userForm().dirty()"
-            >
-              Mainīt paroli
-            </button>
-            <!-- Dzēšana -->
-            <button
-              matButton="elevated"
-              class="tertiary"
-              [disabled]="busy() || userForm().dirty()"
-              appConfirmation
-              (appConfirmedClick)="onDeleteUser()"
-            >
-              Dzēst
-            </button>
-          </div>
-        </mat-card-content>
-      }
-    </mat-card>
-
-    <!-- Iestatījumi -->
-    <mat-card>
-      <mat-card-header>
-        <mat-card-title> Lietotāja iestatījumi </mat-card-title>
-      </mat-card-header>
-
-      <mat-card-content>
-        Dark mode
-        <section>
-          <mat-checkbox [formField]="userForm.prefersDarkMode"> Tumšais režīms </mat-checkbox>
-        </section>
-        <!-- Neaktīvs -->
-        <section>
-          <mat-checkbox [formField]="userForm.userDisabled"> Neaktīvs </mat-checkbox>
-        </section>
-
-        <!-- e-pasts -->
-        <section>
-          <mat-form-field>
-            <mat-label> e-pasts </mat-label>
-            <input matInput [formField]="userForm.eMail" type="email" />
-            <mat-error>
-              @for (error of userForm.eMail().errors(); track $index) {
-                {{ error.message }}
-              }
-            </mat-error>
-          </mat-form-field>
-        </section>
-        <div>
-          <!-- Pieejamie moduļi -->
-          <section>
-            <mat-form-field>
-              <mat-label>Pieejamie moduļi</mat-label>
-              <mat-select [formField]="userForm.preferencesModules" multiple>
-                @for (module of userModules; track $index) {
-                  <mat-option [value]="module.route">
-                    {{ module.name }}
-                  </mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </section>
-
-          <!-- Piiejamie klienti -->
-          <section>
-            <mat-form-field>
-              <mat-label>Pieejamie XMF klienti</mat-label>
-              <mat-select [formField]="userForm.preferencesCustomers" multiple>
-                @for (customer of customers$ | async; track $index) {
-                  <mat-option [value]="customer.value">
-                    {{ customer.name }}
-                  </mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </section>
-        </div>
-      </mat-card-content>
-    </mat-card>
-
-    @if (isNew() === false) {
-      <mat-card>
-        <mat-card-content>
-          <button matButton="elevated" (click)="onUploadToFirestore()" [disabled]="busy() || userForm().dirty()">
-            Saglabāt lietotnē
-          </button>
-        </mat-card-content>
-      </mat-card>
-    }
 
     @if (sessions.hasValue()) {
       <mat-card>
@@ -153,15 +77,23 @@
 
         <mat-card-content>
           <app-sessions
+            #sessionsList
             [sessions]="sessions.value()"
             [currentSession]="currentSessionId | async"
             (deleteSession)="onDeleteSessions($event)"
-            [disabled]="busy() || userForm().dirty()"
+            [disabled]="busy()"
           />
         </mat-card-content>
 
         <mat-card-actions>
-          <ng-content select="[actions]"></ng-content>
+          <button
+            matButton="elevated"
+            appConfirmation
+            (appConfirmedClick)="sessionsList.deleteAll()"
+            [disabled]="sessionsList.deleteAllDisabled()"
+          >
+            Izbeigt visas
+          </button>
         </mat-card-actions>
       </mat-card>
     } @else if (sessions.isLoading()) {

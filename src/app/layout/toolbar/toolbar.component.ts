@@ -9,12 +9,13 @@ import { RouterLink } from '@angular/router';
 import { Observable, timer } from 'rxjs';
 import { filter, map, mergeMap, share, take, throttleTime } from 'rxjs/operators';
 import { getAppParams } from 'src/app/app-params';
-import { LoginUser, SystemNotification, SystemOperations, UserModule } from 'src/app/interfaces';
+import { MenuModule, SystemNotification, SystemOperations } from 'src/app/interfaces';
 import { ViewNotSmallDirective, ViewSmallDirective } from 'src/app/library/view-size';
 import { LoginService } from 'src/app/login';
 import { NotificationsService } from 'src/app/services';
 import { MessagesTriggerDirective } from '../messaging/messages-trigger.directive';
 import { MessagingService } from '../messaging/services/messaging.service';
+import { User } from 'src/app/user';
 
 const INITIAL_DELAY = 3000;
 
@@ -48,9 +49,9 @@ export class ToolbarComponent implements OnInit {
     share(),
   );
 
-  user = input.required<LoginUser>();
+  user = input.required<User>();
 
-  activeModule = input<UserModule | null>(null);
+  activeModule = input<MenuModule | null>(null);
 
   sideMenuToggle = output();
 

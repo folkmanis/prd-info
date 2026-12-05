@@ -1,6 +1,6 @@
-import { UserModule } from 'src/app/interfaces';
+import { MenuModule } from 'src/app/interfaces';
 
-export const USER_MODULES: UserModule[] = [
+export const MENU_MODULES: MenuModule[] = [
   { name: 'XMF arhīvs', description: 'Meklētājs XMF arhīva datubāzē', route: 'xmf-search' },
   { name: 'Pievienot XMF arhīvu', description: 'XFM arhīva jaunināšana', route: 'xmf-upload' },
   {
@@ -76,4 +76,4 @@ export const USER_MODULES: UserModule[] = [
       { name: 'Žurnāls', route: 'logfile', description: 'Sistēmas žurnāls (logfile)' },
     ],
   },
-];
+] as const;

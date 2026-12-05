@@ -1,12 +1,13 @@
 import { computed, inject, Service } from '@angular/core';
-import { PRIMARY_OUTLET, Router, UrlSegment } from '@angular/router';
-import { getAppParams } from '../app-params';
-import { LoginService } from '../login';
-import { UserModule } from '../interfaces';
-import { map, of, switchMap } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { PRIMARY_OUTLET, Router, UrlSegment } from '@angular/router';
+import { map, of, switchMap } from 'rxjs';
+import { getAppParams } from '../app-params';
+import { MenuModule } from '../interfaces';
+import { LoginService } from '../login';
+import { SystemModules } from '../user';
 
-export function findModulesPath(url: string | UrlSegment[], modules: UserModule[]): UserModule[] {
+export function findModulesPath(url: string | UrlSegment[], modules: MenuModule[]): MenuModule[] {
   let segments: string[];
   if (typeof url === 'string') {
     const [, ...path] = url.split(/[/;?]/);
@@ -15,17 +16,17 @@ export function findModulesPath(url: string | UrlSegment[], modules: UserModule[
     segments = url.map((segm) => segm.path);
   }
 
-  let userModules: UserModule[] | undefined = [...modules];
-  const activeModules: UserModule[] = [];
+  let menuModules: MenuModule[] | undefined = [...modules];
+  const activeModules: MenuModule[] = [];
 
   for (const segm of segments) {
-    const module: UserModule | undefined = userModules?.find((mod) => mod.route === segm);
+    const module: MenuModule | undefined = menuModules?.find((mod) => mod.route === segm);
 
     if (!module) {
       break;
     }
 
-    userModules = module.childMenu;
+    menuModules = module.childMenu;
     activeModules.push(module);
   }
 
@@ -37,7 +38,7 @@ export class LayoutService {
   #router = inject(Router);
   #currentUrl = this.#router.routerState.snapshot.url;
   #loginService = inject(LoginService);
-  readonly #userModules = getAppParams('userModules');
+  readonly #menuModules = getAppParams('menuModules');
   #url = computed(() => {
     this.#currentUrl =
       this.#router
@@ -49,7 +50,7 @@ export class LayoutService {
 
   modules$ = this.#loginService.user$.pipe(
     switchMap((usr) =>
-      of(this.#userModules.filter((mod) => usr && usr.preferences.modules.includes(mod.route))).pipe(
+      of(this.#menuModules.filter((mod) => usr && usr.modules.includes(mod.route as SystemModules))).pipe(
         map((modules) => (usr?.google ? modules : this.#removeGmail(modules))),
       ),
     ),
@@ -60,7 +61,7 @@ export class LayoutService {
 
   childMenu = computed(() => this.activeModules()[0]?.childMenu || []);
 
-  #removeGmail(modules: UserModule[]): UserModule[] {
+  #removeGmail(modules: MenuModule[]): MenuModule[] {
     return modules
       .filter((module) => module.name !== 'gmail')
       .map((module) => (module.childMenu ? { ...module, childMenu: this.#removeGmail(module.childMenu) } : module));

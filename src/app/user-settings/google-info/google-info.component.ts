@@ -1,17 +1,9 @@
 import { TitleCasePipe } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
 import { MatListModule } from '@angular/material/list';
-import { GoogleUser } from 'src/app/interfaces';
+import { GoogleUser } from 'src/app/user';
 
-const FIELDS_FOR_DISPLAY: (keyof GoogleUser)[] = [
-  'id',
-  'email',
-  'name',
-  'given_name',
-  'family_name',
-  'gender',
-  'locale',
-];
+const FIELDS_FOR_DISPLAY: (keyof GoogleUser)[] = ['id', 'email', 'name', 'given_name', 'family_name'];
 
 @Component({
   selector: 'app-google-info',

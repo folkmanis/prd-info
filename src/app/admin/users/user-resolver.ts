@@ -1,8 +1,7 @@
-import { ResolveFn } from '@angular/router';
-import { User } from 'src/app/interfaces';
-import { UsersService } from './users.service';
 import { inject } from '@angular/core';
-import { notNullOrThrow } from 'src/app/library';
+import { ResolveFn } from '@angular/router';
+import { validateId } from 'src/app/library';
+import { User, UsersService } from 'src/app/user';
 
 export const resolveUser: ResolveFn<User> = (route) =>
-  inject(UsersService).getUser(notNullOrThrow(route.paramMap.get('id')));
+  inject(UsersService).getUser(validateId(route.paramMap.get('id')));
