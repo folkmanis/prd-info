@@ -1,8 +1,9 @@
 import { InjectionToken, inject } from '@angular/core';
-import { USER_MODULES } from 'src/app/user-modules';
+import { MENU_MODULES } from 'src/app/menu-modules';
 import { version } from '../version';
 import { AppParams } from './interfaces';
 import { get } from 'lodash-es';
+import { USER_MODULES } from './user';
 
 export const APP_PARAMS = new InjectionToken<AppParams>('prd.defaults', {
   providedIn: 'root',
@@ -14,6 +15,7 @@ export const PRD_DEFAULTS: AppParams = {
   wsPath: '/ws-notifications',
   version,
   passwordMinimumLenght: 3,
+  menuModules: MENU_MODULES,
   userModules: USER_MODULES,
   messagesReadDelay: 3000,
   defaultSystemPreferences: {

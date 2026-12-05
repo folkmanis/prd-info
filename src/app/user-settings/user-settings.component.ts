@@ -6,13 +6,13 @@ import { MatDivider } from '@angular/material/divider';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ActivatedRoute } from '@angular/router';
-import { User } from 'src/app/interfaces';
 import { CanComponentDeactivate } from 'src/app/library/guards/can-deactivate.guard';
 import { LoginService } from 'src/app/login';
 import { PasswordInputDirective } from '../library/password-input';
 import { computedChanges } from '../library/signals';
 import { updateCatching } from '../library/update-catching';
 import { DEMO_MODE } from '../services/app-mode.provider';
+import { User } from '../user/interfaces';
 import { GoogleInfoComponent } from './google-info/google-info.component';
 
 interface UserModel {

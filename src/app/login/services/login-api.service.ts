@@ -2,11 +2,11 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom, map, Observable } from 'rxjs';
 import { getAppParams } from 'src/app/app-params';
-import { LoginUser, LoginUserSchema, LoginUserUpdate } from 'src/app/interfaces';
 import { validateAsync, validatorFn } from 'src/app/library';
 import { DEMO_MODE } from 'src/app/services/app-mode.provider';
 import { z } from 'zod';
 import { Login } from '../login.interface';
+import { User, UserSchema, UserSelfChangeable } from 'src/app/user/interfaces';
 
 @Service()
 export class LoginApiService {
@@ -15,16 +15,16 @@ export class LoginApiService {
 
   #isDemo = inject(DEMO_MODE, { optional: true });
 
-  async login(login: Login): Promise<LoginUser> {
-    return validateAsync(LoginUserSchema, this.#http.post(this.#path, login));
+  async login(login: Login): Promise<User> {
+    return validateAsync(UserSchema, this.#http.post(this.#path, login));
   }
 
   async logout(): Promise<void> {
     await firstValueFrom(this.#http.delete(this.#path));
   }
 
-  async getLogin(): Promise<LoginUser> {
-    return validateAsync(LoginUserSchema, this.#http.get(this.#path));
+  async getLogin(): Promise<User> {
+    return validateAsync(UserSchema, this.#http.get(this.#path));
   }
 
   getSessionToken(): Observable<string> {
@@ -40,9 +40,9 @@ export class LoginApiService {
     return sessionId;
   }
 
-  async patchUser(update: LoginUserUpdate): Promise<LoginUser> {
+  async patchUser(update: UserSelfChangeable): Promise<User> {
     this.#checkDemoMode();
-    return validateAsync(LoginUserSchema, this.#http.patch(this.#path, update));
+    return validateAsync(UserSchema, this.#http.patch(this.#path, update));
   }
 
   #checkDemoMode(): void | never {

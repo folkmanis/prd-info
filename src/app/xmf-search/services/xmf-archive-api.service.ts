@@ -2,9 +2,17 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom, map, Observable } from 'rxjs';
 import { getAppParams } from 'src/app/app-params';
-import { httpFilter, httpParams, validatorFn } from 'src/app/library';
+import { httpFilter, httpParams, validateAsync, validatorFn } from 'src/app/library';
 import { z } from 'zod';
-import { ArchiveFacet, ArchiveFacetSchema, ArchiveRecord, SearchFilter, searchFilterToQuery } from '../interfaces';
+import {
+  ArchiveFacet,
+  ArchiveFacetSchema,
+  ArchiveRecord,
+  SearchFilter,
+  searchFilterToQuery,
+  XmfUserPreferences,
+  XmfUserPreferencesSchema,
+} from '../interfaces';
 
 @Service()
 export class XmfArchiveApiService {
@@ -32,5 +40,15 @@ export class XmfArchiveApiService {
   getFacet(filter: SearchFilter): Observable<ArchiveFacet> {
     const options = httpFilter(searchFilterToQuery, filter);
     return this.#http.get(this.#path + 'facet', options).pipe(map(validatorFn(ArchiveFacetSchema)));
+  }
+
+  getUserPreferences(): Promise<XmfUserPreferences> {
+    const data$ = this.#http.get(this.#path + 'preferences/');
+    return validateAsync(XmfUserPreferencesSchema, data$);
+  }
+
+  setUserPreferences(preferences: XmfUserPreferences): Promise<XmfUserPreferences> {
+    const data$ = this.#http.patch(this.#path + 'preferences/', preferences);
+    return validateAsync(XmfUserPreferencesSchema, data$);
   }
 }
