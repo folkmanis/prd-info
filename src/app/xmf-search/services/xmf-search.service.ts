@@ -18,7 +18,7 @@ export class XmfSearchService {
 
   #preferencesResource = resource<XmfUserPreferences, void>({
     loader: () => {
-      return this.#getUserPreferences();
+      return this.getUserPreferences();
     },
     equal: isEqual,
   });
@@ -26,15 +26,18 @@ export class XmfSearchService {
   readonly userPreferencesResource = this.#preferencesResource.asReadonly();
   readonly userPreferences = this.#preferencesResource.value.asReadonly();
 
-  patchUserPreferences(patch: Partial<XmfUserPreferences>) {
+  async patchUserPreferences(patch: Partial<XmfUserPreferences>) {
     const update = {
       ...notNullOrThrow(this.userPreferences()),
       ...patch,
     };
-    return this.#setUserPreferences(update);
+    return this.setUserPreferences(update);
   }
 
-  async #setUserPreferences(preferences: XmfUserPreferences): Promise<XmfUserPreferences> {
+  async setUserPreferences(preferences: XmfUserPreferences, user?: string): Promise<XmfUserPreferences> {
+    if (user) {
+      return await this.#api.setUserPreferences(preferences, user);
+    }
     this.#preferencesResource.set(preferences);
     const updatedPreferences = await this.#api.setUserPreferences(preferences);
     if (isEqual(preferences, updatedPreferences) === false) {
@@ -43,17 +46,17 @@ export class XmfSearchService {
     return updatedPreferences;
   }
 
-  async #getUserPreferences(): Promise<XmfUserPreferences> {
+  async getUserPreferences(user?: string): Promise<XmfUserPreferences> {
     try {
-      return await this.#api.getUserPreferences();
+      return await this.#api.getUserPreferences(user);
     } catch (error) {
-      return this.#setMissingPreferences(error);
+      return this.#setMissingPreferences(error, user);
     }
   }
 
-  #setMissingPreferences(error: unknown): Promise<XmfUserPreferences> {
+  #setMissingPreferences(error: unknown, user?: string): Promise<XmfUserPreferences> {
     if (error instanceof HttpErrorResponse && error.status === 404) {
-      return this.#setUserPreferences(DEFAULT_XMF_USER_PREFERENCES);
+      return this.setUserPreferences(DEFAULT_XMF_USER_PREFERENCES, user);
     }
     throw error;
   }

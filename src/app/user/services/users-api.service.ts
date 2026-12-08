@@ -75,7 +75,7 @@ export class UsersApiService {
   }
 
   validate<K extends keyof Pick<User, 'username' | 'name'>>(schema: SchemaPath<User[K]>, key: K): void {
-    validatePropertyHttp(this.#path + 'validate', schema, key, UserSchema.shape[key]);
+    validatePropertyHttp(this.#path, schema, key, UserSchema.shape[key]);
   }
 
   uploadToFirestore(id: string): Promise<number> {

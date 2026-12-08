@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { navigateRelative, updateCatching } from 'src/app/library';
+import { navigateRelative, nonNullResource, updateCatching, withPreviousValue } from 'src/app/library';
 import { SimpleListContainerComponent } from 'src/app/library/simple-form';
 import { newUser, UserCreate, UsersService } from 'src/app/user';
 import { UserEditDialogComponent, UserEditDialogData } from '../user-edit-dialog/user-edit-dialog.component';
@@ -40,10 +40,11 @@ export class UsersListComponent {
   protected name = signal('');
   #filter = computed(() => ({ name: this.name().trim() || undefined }));
 
-  protected users = this.#usersService.getUsersResource(this.#filter);
+  #usersResource = this.#usersService.getUsersResource(this.#filter);
+  protected users = withPreviousValue(this.#usersResource);
 
   onReload() {
-    this.users.reload();
+    this.#usersResource.reload();
   }
 
   async onAddUser() {

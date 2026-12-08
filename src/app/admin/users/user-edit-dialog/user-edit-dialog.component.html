@@ -36,7 +36,7 @@
       <section>
         <mat-form-field>
           <mat-label>Parole</mat-label>
-          <input [type]="hidePassword ? 'password' : 'text'" [formField]="form.password.password" />
+          <input matInput [type]="hidePassword ? 'password' : 'text'" [formField]="form.password.password" />
           <button matIconButton matSuffix (click)="hidePassword = !hidePassword" tabindex="-1">
             <mat-icon>
               {{ hidePassword ? 'visibility_off' : 'visibility_on' }}
@@ -48,16 +48,12 @@
             }
           </mat-error>
         </mat-form-field>
-
+      </section>
+      <section>
         <!-- Parole atkārtoti -->
         <mat-form-field>
           <mat-label>Parole atkārtoti</mat-label>
-          <input [type]="hidePassword ? 'password' : 'text'" [formField]="form.password.confirmation" />
-          <button matIconButton matSuffix (click)="hidePassword = !hidePassword" tabindex="-1">
-            <mat-icon>
-              {{ hidePassword ? 'visibility_off' : 'visibility_on' }}
-            </mat-icon>
-          </button>
+          <input matInput [type]="hidePassword ? 'password' : 'text'" [formField]="form.password.confirmation" />
 
           <mat-error>
             @for (err of form.password.confirmation().errors(); track $index) {
@@ -67,8 +63,7 @@
         </mat-form-field>
       </section>
     }
-
-    <!-- Tumas režīms -->
+    <!-- Tumsas režīms -->
     <section>
       <mat-checkbox [formField]="form.prefersDarkMode"> Tumšais režīms </mat-checkbox>
       <!-- Neaktīvs -->
