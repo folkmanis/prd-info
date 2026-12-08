@@ -78,6 +78,6 @@ export class CustomersApiService {
     schema: SchemaPath<CustomerModel[K]>,
     key: K,
   ): void {
-    validatePropertyHttp(this.#path + 'validate', schema, key, CustomerModelSchema.shape[key]);
+    validatePropertyHttp(this.#path, schema, key, CustomerModelSchema.shape[key]);
   }
 }
