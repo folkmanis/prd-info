@@ -8,39 +8,13 @@
     <!-- Pilns vārds -->
     <mat-card>
       <mat-card-content>
-        <p>Vārds: {{ user().name }}</p>
-        <p>
-          Tumšais režīms:
-          @if (user().prefersDarkMode) {
-            <mat-icon class="tertiary"> mode_night </mat-icon>
-          } @else {
-            <mat-icon> light_mode </mat-icon>
-          }
-        </p>
-        <p>
-          e-pasts:
-          @if (user().eMail; as eMail) {
-            {{ eMail }}
-          } @else {
-            <span class="tertiary"> nav norādīts </span>
-          }
-        </p>
-        <p>
-          Aktīvs:
-          @if (user().userDisabled) {
-            <mat-icon class="tertiary"> person_off </mat-icon>
-          } @else {
-            <mat-icon> person_check </mat-icon>
-          }
-        </p>
-        <!-- Pieejamie moduļi -->
-        <p></p>
+        <app-user-info [user]="user()" />
       </mat-card-content>
-      <mat-card-actions>
+      <mat-card-actions id="action-buttons">
         <button matButton (click)="onUpdateGeneralSettings()" [disabled]="busy()">Labot</button>
         <!-- Paroles maiņa -->
         <button
-          matButton="elevated"
+          matButton
           appPasswordInput
           [passwordMinimumLength]="3"
           (appPasswordChange)="onPasswordChange($event)"
@@ -50,20 +24,14 @@
         </button>
         <!-- Saglabāt Firestore -->
         @if (hasModule('kastes')) {
-          <button matButton="elevated" (click)="onUploadToFirestore()" [disabled]="busy()">Saglabāt lietotnē</button>
+          <button matButton (click)="onUploadToFirestore()" [disabled]="busy()">Saglabāt lietotnē</button>
         }
         <!-- Xmf lietotājs -->
         @if (hasModule('xmf-search')) {
           <button matButton (click)="onXmfSettings()" [disabled]="busy()">XMF iestatījumi</button>
         }
         <!-- Dzēšana -->
-        <button
-          matButton="elevated"
-          class="tertiary"
-          [disabled]="busy()"
-          appConfirmation
-          (appConfirmedClick)="onDeleteUser()"
-        >
+        <button matButton class="tertiary" [disabled]="busy()" appConfirmation (appConfirmedClick)="onDeleteUser()">
           Dzēst lietotāju
         </button>
       </mat-card-actions>
@@ -87,10 +55,11 @@
 
         <mat-card-actions>
           <button
-            matButton="elevated"
+            matButton
             appConfirmation
             (appConfirmedClick)="sessionsList.deleteAll()"
             [disabled]="sessionsList.deleteAllDisabled()"
+            class="tertiary"
           >
             Izbeigt visas
           </button>

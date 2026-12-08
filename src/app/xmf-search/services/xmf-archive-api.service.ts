@@ -42,13 +42,15 @@ export class XmfArchiveApiService {
     return this.#http.get(this.#path + 'facet', options).pipe(map(validatorFn(ArchiveFacetSchema)));
   }
 
-  getUserPreferences(): Promise<XmfUserPreferences> {
-    const data$ = this.#http.get(this.#path + 'preferences/');
+  getUserPreferences(user?: string): Promise<XmfUserPreferences> {
+    const path = `${this.#path}preferences/${user ?? ''}`;
+    const data$ = this.#http.get(path);
     return validateAsync(XmfUserPreferencesSchema, data$);
   }
 
-  setUserPreferences(preferences: XmfUserPreferences): Promise<XmfUserPreferences> {
-    const data$ = this.#http.patch(this.#path + 'preferences/', preferences);
+  setUserPreferences(preferences: XmfUserPreferences, user?: string): Promise<XmfUserPreferences> {
+    const path = `${this.#path}preferences/${user ?? ''}`;
+    const data$ = this.#http.patch(path, preferences);
     return validateAsync(XmfUserPreferencesSchema, data$);
   }
 }

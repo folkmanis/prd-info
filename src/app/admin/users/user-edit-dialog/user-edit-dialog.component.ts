@@ -68,7 +68,7 @@ export class UserEditDialogComponent {
 
   protected userModules = this.#data.userModules;
 
-  protected isNew = !!this.#data.user.username;
+  protected isNew = !this.#data.user.username;
 
   #initialModel = toModel(this.#data.user);
   #userModel = signal(this.#initialModel);
@@ -82,7 +82,6 @@ export class UserEditDialogComponent {
         s.username,
         () => this.isNew,
         (p) => {
-          disabled(p);
           required(p);
           minLength(p, 3, { message: `Jāsatur vismaz 3 zīmes` });
           maxLength(p, 12, { message: `Ne vairāk kā 12 zīmes` });
@@ -91,7 +90,7 @@ export class UserEditDialogComponent {
         },
       );
 
-      disabled(s.password, { when: () => !this.isNew });
+      // disabled(s.password, { when: () => !this.isNew });
       applyWhen(
         s.password,
         () => this.isNew,
@@ -133,4 +132,8 @@ export class UserEditDialogComponent {
   );
 
   protected changes = computed(() => computedChanges(this.#userModel(), this.#initialModel));
+
+  constructor() {
+    console.log(this.form().value());
+  }
 }

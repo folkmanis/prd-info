@@ -18,6 +18,11 @@ import { SystemModules, User, UsersService, UserUpdate } from 'src/app/user';
 import { UserEditDialogComponent, UserEditDialogData } from '../user-edit-dialog/user-edit-dialog.component';
 import { UsersListComponent } from '../users-list/users-list.component';
 import { SessionsComponent } from './sessions/sessions.component';
+import {
+  XmfCustomersDialogComponent,
+  XmfCustomersDialogData,
+} from '../xmf-customers-dialog/xmf-customers-dialog.component';
+import { UserInfoComponent } from '../user-info/user-info.component';
 
 @Component({
   selector: 'app-user-edit',
@@ -32,7 +37,7 @@ import { SessionsComponent } from './sessions/sessions.component';
     MatProgressSpinner,
     AsyncPipe,
     ConfirmationDirective,
-    MatIcon,
+    UserInfoComponent,
   ],
 })
 export class UserEditComponent implements CanComponentDeactivate {
@@ -122,7 +127,12 @@ export class UserEditComponent implements CanComponentDeactivate {
     );
   }
 
-  async onXmfSettings() {}
+  async onXmfSettings() {
+    const data: XmfCustomersDialogData = {
+      username: this.#username(),
+    };
+    this.#dialog.open(XmfCustomersDialogComponent, { data });
+  }
 
   async #updateUser(update: UserUpdate) {
     this.#update(async (message) => {

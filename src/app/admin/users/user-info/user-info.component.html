@@ -1,0 +1,27 @@
+<p>Vārds: {{ user().name }}</p>
+<p>
+  Tumšais režīms:
+  @if (user().prefersDarkMode) {
+    <mat-icon class="tertiary"> mode_night </mat-icon>
+  } @else {
+    <mat-icon> light_mode </mat-icon>
+  }
+</p>
+<p>
+  e-pasts:
+  @if (user().eMail; as eMail) {
+    {{ eMail }}
+  } @else {
+    <span class="tertiary"> nav norādīts </span>
+  }
+</p>
+<p>
+  Aktīvs:
+  @if (user().userDisabled) {
+    <mat-icon class="tertiary"> person_off </mat-icon>
+  } @else {
+    <mat-icon> person_check </mat-icon>
+  }
+</p>
+<!-- Pieejamie moduļi -->
+<p></p>
