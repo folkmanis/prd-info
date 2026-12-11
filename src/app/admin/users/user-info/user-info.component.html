@@ -1,27 +1,42 @@
-<p>Vārds: {{ user().name }}</p>
 <p>
-  Tumšais režīms:
+  <span class="label"> Vārds: </span>
+  <span class="label-large">
+    {{ user().name }}
+  </span>
+</p>
+<p>
+  Tumšais režīms
   @if (user().prefersDarkMode) {
-    <mat-icon class="tertiary"> mode_night </mat-icon>
+    <span class="label-large"> ieslēgts </span>
+    <mat-icon> mode_night </mat-icon>
   } @else {
-    <mat-icon> light_mode </mat-icon>
+    <span class="label-large"> izslēgts </span>
+    <mat-icon class="tertiary"> light_mode </mat-icon>
   }
 </p>
 <p>
   e-pasts:
-  @if (user().eMail; as eMail) {
-    {{ eMail }}
-  } @else {
-    <span class="tertiary"> nav norādīts </span>
-  }
+  <span class="label-large">
+    @if (user().eMail; as eMail) {
+      {{ eMail }}
+    } @else {
+      <span class="tertiary"> nav norādīts </span>
+    }
+  </span>
 </p>
 <p>
-  Aktīvs:
   @if (user().userDisabled) {
+    <span> Neaktīvs: </span>
     <mat-icon class="tertiary"> person_off </mat-icon>
   } @else {
-    <mat-icon> person_check </mat-icon>
+    <span> Aktīvs </span>
+    <mat-icon class="active"> person_check </mat-icon>
   }
 </p>
 <!-- Pieejamie moduļi -->
-<p></p>
+<p>
+  <span>Pieejamie moduļi: </span>
+  <span class="label-large">
+    {{ user().modules.join(', ') }}
+  </span>
+</p>

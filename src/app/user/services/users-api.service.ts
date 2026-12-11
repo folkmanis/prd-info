@@ -5,7 +5,7 @@ import { isEqual } from 'lodash-es';
 import { firstValueFrom, map, Observable } from 'rxjs';
 import { getAppParams } from 'src/app/app-params';
 import { pluckDeletedCount } from 'src/app/interfaces';
-import { httpFilterSignal, stringToArray, validateAsync, validatePropertyHttp, validatorFn } from 'src/app/library';
+import { httpFilterSignal, validateAsync, validatePropertyHttp, validatorFn } from 'src/app/library';
 import { cacheable, httpParams, httpResponseRequest } from 'src/app/library/http';
 import { DEMO_MODE } from 'src/app/services/app-mode.provider';
 import {

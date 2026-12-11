@@ -3,7 +3,6 @@ import { Component, computed, inject, model, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
-import { MatIcon } from '@angular/material/icon';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { firstValueFrom } from 'rxjs';
 import { getAppParams } from 'src/app/app-params';
@@ -16,13 +15,13 @@ import { updateCatching } from 'src/app/library/update-catching';
 import { LoginService } from 'src/app/login';
 import { SystemModules, User, UsersService, UserUpdate } from 'src/app/user';
 import { UserEditDialogComponent, UserEditDialogData } from '../user-edit-dialog/user-edit-dialog.component';
+import { UserInfoComponent } from '../user-info/user-info.component';
 import { UsersListComponent } from '../users-list/users-list.component';
-import { SessionsComponent } from './sessions/sessions.component';
 import {
   XmfCustomersDialogComponent,
   XmfCustomersDialogData,
 } from '../xmf-customers-dialog/xmf-customers-dialog.component';
-import { UserInfoComponent } from '../user-info/user-info.component';
+import { SessionsComponent } from './sessions/sessions.component';
 
 @Component({
   selector: 'app-user-edit',
@@ -131,7 +130,7 @@ export class UserEditComponent implements CanComponentDeactivate {
     const data: XmfCustomersDialogData = {
       username: this.#username(),
     };
-    this.#dialog.open(XmfCustomersDialogComponent, { data });
+    this.#dialog.open(XmfCustomersDialogComponent, { data, minWidth: 320, minHeight: 400 });
   }
 
   async #updateUser(update: UserUpdate) {

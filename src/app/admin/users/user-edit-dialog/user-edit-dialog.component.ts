@@ -90,7 +90,7 @@ export class UserEditDialogComponent {
         },
       );
 
-      // disabled(s.password, { when: () => !this.isNew });
+      disabled(s.password, { when: () => !this.isNew });
       applyWhen(
         s.password,
         () => this.isNew,
@@ -132,8 +132,4 @@ export class UserEditDialogComponent {
   );
 
   protected changes = computed(() => computedChanges(this.#userModel(), this.#initialModel));
-
-  constructor() {
-    console.log(this.form().value());
-  }
 }

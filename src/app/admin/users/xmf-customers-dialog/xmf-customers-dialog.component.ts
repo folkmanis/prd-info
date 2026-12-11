@@ -1,6 +1,6 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, computed, effect, inject, linkedSignal, resource, signal } from '@angular/core';
-import { disabled, form, FormField, FormRoot } from '@angular/forms/signals';
+import { Component, computed, inject, linkedSignal, resource, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -11,6 +11,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { MatListOption, MatSelectionList } from '@angular/material/list';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { map, Observable } from 'rxjs';
 import { computedChanges, PendingSuffix, updateCatching } from 'src/app/library';
 import { XmfUserPreferences } from 'src/app/xmf-search/interfaces';
@@ -22,6 +23,7 @@ export interface XmfCustomersDialogData {
 
 @Component({
   imports: [
+    FormsModule,
     AsyncPipe,
     MatSelectionList,
     MatListOption,
@@ -30,9 +32,8 @@ export interface XmfCustomersDialogData {
     MatDialogContent,
     MatDialogActions,
     MatButton,
-    FormRoot,
-    FormField,
     PendingSuffix,
+    MatProgressSpinner,
   ],
   selector: 'app-xmf-customers-dialog',
   styleUrl: './xmf-customers-dialog.component.scss',
@@ -54,28 +55,16 @@ export class XmfCustomersDialogComponent {
   #currentCustomers = computed(() =>
     this.#userSettings.hasValue() ? this.#userSettings.value().customers : ([] as string[]),
   );
+  protected customersSelected = linkedSignal(() => this.#currentCustomers());
 
-  #customersModel = linkedSignal(() => ({ customers: this.#currentCustomers() }));
-  protected form = form(
-    this.#customersModel,
-    (schema) => {
-      disabled(schema, { when: () => this.busy() });
-    },
-    {
-      submission: {
-        action: async (f) => {
-          if (f().valid() === false || this.#userSettings.hasValue() === false) {
-            return;
-          }
-          await this.#update(async (message) => {
-            const preferences: XmfUserPreferences = { ...this.#userSettings.value(), customers: f().value().customers };
-            await this.#xmfSearchService.setUserPreferences(preferences, this.#data.username);
-            message(`Iestatījumi saglabāti`);
-            this.#dialogRef.close();
-          });
-        },
-      },
-    },
-  );
-  protected changes = computed(() => computedChanges(this.#customersModel(), { customers: this.#currentCustomers() }));
+  protected changes = computed(() => computedChanges(this.customersSelected(), this.#currentCustomers()));
+
+  protected async onSave() {
+    await this.#update(async (message) => {
+      const preferences: XmfUserPreferences = { ...this.#userSettings.value(), customers: this.customersSelected() };
+      await this.#xmfSearchService.setUserPreferences(preferences, this.#data.username);
+      message(`Iestatījumi saglabāti`);
+      this.#dialogRef.close();
+    });
+  }
 }

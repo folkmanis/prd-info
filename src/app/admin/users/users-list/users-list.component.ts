@@ -1,16 +1,16 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { MatFabButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatIcon } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { navigateRelative, nonNullResource, updateCatching, withPreviousValue } from 'src/app/library';
+import { firstValueFrom } from 'rxjs';
+import { getAppParams } from 'src/app/app-params';
+import { navigateRelative, updateCatching, withPreviousValue } from 'src/app/library';
 import { SimpleListContainerComponent } from 'src/app/library/simple-form';
 import { newUser, UserCreate, UsersService } from 'src/app/user';
 import { UserEditDialogComponent, UserEditDialogData } from '../user-edit-dialog/user-edit-dialog.component';
-import { getAppParams } from 'src/app/app-params';
-import { firstValueFrom } from 'rxjs';
-import { MatFabButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
 
 @Component({
   selector: 'app-users-list',

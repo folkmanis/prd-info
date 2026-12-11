@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { ResolveFn } from '@angular/router';
-import { resolveCatching, validateId } from 'src/app/library';
+import { resolveCatching } from 'src/app/library';
 import { User, UsersService } from 'src/app/user';
 import { z } from 'zod';
 

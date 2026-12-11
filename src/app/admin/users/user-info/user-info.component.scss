@@ -3,3 +3,11 @@ p {
     align-items: center;
     column-gap: 8px;
 }
+
+.tertiary {
+    color: var(--mat-sys-tertiary)
+}
+
+.active {
+    color: var(--mat-sys-primary)
+}

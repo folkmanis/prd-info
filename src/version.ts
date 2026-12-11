@@ -1,3 +1,3 @@
 export const version = {
-  appBuild: 392,
+  appBuild: 393,
 };
