@@ -1,5 +1,6 @@
 import { SystemPreferences } from './system-preferences';
-import { UserModule } from './user-module';
+import { MenuModule } from './menu-module';
+import { UserModule } from '../user';
 
 export interface AppParams {
   apiPath: string;
@@ -8,6 +9,7 @@ export interface AppParams {
     appBuild: number;
   };
   defaultSystemPreferences: SystemPreferences;
+  menuModules: MenuModule[];
   userModules: UserModule[];
   passwordMinimumLenght: number;
   messagesReadDelay: number;

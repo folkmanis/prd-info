@@ -1,8 +1,8 @@
-import { ResolveFn } from '@angular/router';
-import { User } from 'src/app/interfaces';
-import { UsersService } from './users.service';
 import { inject } from '@angular/core';
-import { notNullOrThrow } from 'src/app/library';
+import { ResolveFn } from '@angular/router';
+import { resolveCatching } from 'src/app/library';
+import { User, UsersService } from 'src/app/user';
+import { z } from 'zod';
 
-export const resolveUser: ResolveFn<User> = (route) =>
-  inject(UsersService).getUser(notNullOrThrow(route.paramMap.get('id')));
+export const resolveUser: ResolveFn<User> = (route, state) =>
+  resolveCatching(state.url, () => inject(UsersService).getUser(z.string().parse(route.paramMap.get('id'))));

@@ -1,33 +1,37 @@
-<app-simple-list-container [(filter)]="name" plusButton filterInput>
-  <table mat-table [dataSource]="users.value()">
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr
-      mat-row
+<app-simple-list-container [(filter)]="name" filterInput>
+  <mat-table [dataSource]="users.value()">
+    <mat-header-row *matHeaderRowDef="displayedColumns" />
+    <mat-row
       *matRowDef="let user; columns: displayedColumns"
       [routerLink]="user.username"
       [class.disabled]="user.userDisabled"
       routerLinkActive="selected"
-    ></tr>
+    />
 
     <ng-container matColumnDef="username">
-      <th mat-header-cell *matHeaderCellDef>Lietotājvārds</th>
-      <td mat-cell *matCellDef="let user">
+      <mat-header-cell *matHeaderCellDef>Lietotājvārds</mat-header-cell>
+      <mat-cell *matCellDef="let user">
         {{ user.username }}
-      </td>
+      </mat-cell>
     </ng-container>
 
     <ng-container matColumnDef="name">
-      <th mat-header-cell *matHeaderCellDef>Vārds</th>
-      <td mat-cell *matCellDef="let user">
+      <mat-header-cell *matHeaderCellDef>Vārds</mat-header-cell>
+      <mat-cell *matCellDef="let user">
         {{ user.name }}
-      </td>
+      </mat-cell>
     </ng-container>
 
     <ng-container matColumnDef="last_login">
-      <th mat-header-cell *matHeaderCellDef>Pēdējoreiz redzēts</th>
-      <td mat-cell *matCellDef="let user">
-        {{ user.last_login | date }}
-      </td>
+      <mat-header-cell *matHeaderCellDef>Pēdējoreiz redzēts</mat-header-cell>
+      <mat-cell *matCellDef="let user">
+        @if (user.last_login) {
+          {{ user.last_login | date }}
+        }
+      </mat-cell>
     </ng-container>
-  </table>
+  </mat-table>
+  <button id="plus-button" matFab (click)="onAddUser()">
+    <mat-icon> add </mat-icon>
+  </button>
 </app-simple-list-container>

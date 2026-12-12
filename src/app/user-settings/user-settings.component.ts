@@ -6,19 +6,25 @@ import { MatDivider } from '@angular/material/divider';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ActivatedRoute } from '@angular/router';
-import { User } from 'src/app/interfaces';
 import { CanComponentDeactivate } from 'src/app/library/guards/can-deactivate.guard';
 import { LoginService } from 'src/app/login';
 import { PasswordInputDirective } from '../library/password-input';
 import { computedChanges } from '../library/signals';
 import { updateCatching } from '../library/update-catching';
 import { DEMO_MODE } from '../services/app-mode.provider';
+import { User, UserUpdate } from '../user/interfaces';
 import { GoogleInfoComponent } from './google-info/google-info.component';
+import { z } from 'zod';
+import { nullableString, optionalString } from '../library';
 
-interface UserModel {
-  name: string;
-  eMail: string;
-}
+const UserModelSchema = z.object({
+  name: z.string(),
+  eMail: nullableString,
+});
+type UserModel = z.infer<typeof UserModelSchema>;
+
+const toModel = (user?: Pick<User, 'name' | 'eMail'> | null): UserModel => UserModelSchema.decode(user ?? { name: '' });
+const toUpdate = (model: UserModel): UserUpdate => UserModelSchema.encode(model);
 
 @Component({
   selector: 'app-user-settings',
@@ -43,7 +49,7 @@ export class UserSettingsComponent implements CanComponentDeactivate {
 
   user = this.loginService.user;
 
-  #initialModel = computed(() => this.#toModel(this.user()));
+  #initialModel = computed(() => toModel(this.user()));
 
   #userModel = linkedSignal(() => this.#initialModel());
 
@@ -51,19 +57,6 @@ export class UserSettingsComponent implements CanComponentDeactivate {
     required(schema.name);
     email(schema.eMail);
   });
-
-  #toModel(user?: Pick<User, 'name' | 'eMail'> | null): UserModel {
-    return {
-      name: user?.name ?? '',
-      eMail: user?.eMail ?? '',
-    };
-  }
-  #fromModel(model: UserModel) {
-    return {
-      name: model.name || undefined,
-      email: model.eMail || undefined,
-    };
-  }
 
   isDemo = inject(DEMO_MODE);
 
@@ -85,7 +78,7 @@ export class UserSettingsComponent implements CanComponentDeactivate {
       return;
     }
     this.#update(async (message) => {
-      await this.loginService.updateUser(this.#fromModel(this.#userModel()));
+      await this.loginService.updateUser(toUpdate(this.#userModel()));
       message('Dati saglabāti');
     });
   }
@@ -109,9 +102,10 @@ export class UserSettingsComponent implements CanComponentDeactivate {
   }
 
   onGoogleValueClicked<K extends keyof UserModel>([key, value]: [K, UserModel[K]]) {
-    this.#userModel.update((user) => ({
+    this.form().value.update((user) => ({
       ...user,
       [key]: value,
     }));
+    this.form().markAsDirty();
   }
 }

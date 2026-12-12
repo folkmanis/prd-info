@@ -4,12 +4,12 @@
       {{ value[0] | titlecase }}:&nbsp;
       @switch (value[0]) {
         @case ('name') {
-          <span class="value" (click)="onValueSelected('name', value)">
+          <span class="value" (click)="onValueSelected('name', value[1])">
             {{ value[1] }}
           </span>
         }
         @case ('email') {
-          <span class="value" (click)="onValueSelected('email', value)">
+          <span class="value" (click)="onValueSelected('email', value[1])">
             {{ value[1] }}
           </span>
         }

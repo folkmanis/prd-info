@@ -1,32 +1,29 @@
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { inject, Service, Signal } from '@angular/core';
-import { SchemaPath, validateHttp } from '@angular/forms/signals';
+import { SchemaPath } from '@angular/forms/signals';
 import { isEqual } from 'lodash-es';
 import { firstValueFrom, map, Observable } from 'rxjs';
 import { getAppParams } from 'src/app/app-params';
+import { pluckDeletedCount } from 'src/app/interfaces';
+import { httpFilterSignal, validateAsync, validatePropertyHttp, validatorFn } from 'src/app/library';
+import { cacheable, httpParams, httpResponseRequest } from 'src/app/library/http';
+import { DEMO_MODE } from 'src/app/services/app-mode.provider';
 import {
-  pluckDeletedCount,
+  DeleteSessionsQuery,
+  DeleteSessionsQuerySchema,
   User,
+  UserCreate,
+  UserCreateSchema,
   UserList,
   UserListSchema,
   UserSchema,
   UserSession,
   UserSessionSchema,
+  UsersFilter,
+  UsersFilterSchema,
   UserUpdate,
   UserUpdateSchema,
-} from 'src/app/interfaces';
-import { httpFilterSignal, optionalString, validateAsync, validatorFn } from 'src/app/library';
-import { cacheable, httpParams, httpResponseRequest } from 'src/app/library/http';
-import { NETWORK_ERROR } from 'src/app/library/http/network-error';
-import { z } from 'zod';
-import { DEMO_MODE } from '../app-mode.provider';
-
-export const UsersFilterSchema = z
-  .object({
-    name: optionalString,
-  })
-  .partial();
-export type UsersFilter = z.infer<typeof UsersFilterSchema>;
+} from '../interfaces';
 
 @Service()
 export class UsersApiService {
@@ -59,36 +56,26 @@ export class UsersApiService {
     );
   }
 
-  updateOne(id: string | number, data: Partial<User>): Promise<User> {
+  updateOne(id: string | number, update: UserUpdate): Promise<User> {
     this.#checkDemoMode();
+    const data = UserUpdateSchema.encode(update);
     const data$ = this.#http.patch(this.#path + id, data);
     return validateAsync(UserSchema, data$);
   }
 
-  insertOne(data: Partial<User>): Promise<User> {
+  insertOne(create: UserCreate): Promise<User> {
     this.#checkDemoMode();
+    const data = UserCreateSchema.encode(create);
     return validateAsync(UserSchema, this.#http.put(this.#path, data));
   }
 
   deleteOne(id: string): Observable<boolean> {
     this.#checkDemoMode();
-    return this.#http.delete<{ deletedCount: number }>(this.#path + id).pipe(pluckDeletedCount(), map(Boolean));
+    return this.#http.delete(this.#path + id).pipe(pluckDeletedCount(), map(Boolean));
   }
 
-  validate<K extends keyof Pick<User, 'username'>>(schema: SchemaPath<User[K]>, key: K): void {
-    validateHttp(schema, {
-      request: () => httpResponseRequest(this.#path + 'validate/' + key, cacheable()),
-      onSuccess: (response: User[K][], { value }) => {
-        const current = value()?.toUpperCase();
-        if (response.some((r) => r && r.toUpperCase() === current)) {
-          return {
-            kind: 'used',
-            message: `"${value()}" jau tiek izmantots!`,
-          };
-        }
-      },
-      onError: () => NETWORK_ERROR,
-    });
+  validate<K extends keyof Pick<User, 'username' | 'name'>>(schema: SchemaPath<User[K]>, key: K): void {
+    validatePropertyHttp(this.#path, schema, key, UserSchema.shape[key]);
   }
 
   uploadToFirestore(id: string): Promise<number> {
@@ -99,17 +86,16 @@ export class UsersApiService {
     return firstValueFrom(data$);
   }
 
-  passwordUpdate(username: string, password: string): Promise<UserUpdate> {
+  passwordUpdate(username: string, password: string): Promise<User> {
     this.#checkDemoMode();
     const data$ = this.#http.patch(this.#path + username + '/password', { password });
-    return validateAsync(UserUpdateSchema, data$);
+    return validateAsync(UserSchema, data$);
   }
 
-  async deleteSessions(username: string, sessionIds: string[]): Promise<number> {
+  async deleteSessions(username: string, query: DeleteSessionsQuery): Promise<number> {
     this.#checkDemoMode();
-    const data$ = this.#http
-      .delete(this.#path + username + '/session', httpParams({ ids: sessionIds }))
-      .pipe(pluckDeletedCount());
+    const params = DeleteSessionsQuerySchema.encode(query);
+    const data$ = this.#http.delete(this.#path + username + '/session', httpParams(params)).pipe(pluckDeletedCount());
 
     return firstValueFrom(data$);
   }

@@ -2,8 +2,8 @@
     padding: 16px;
 }
 
-mat-form-field {
-    width: 100%;
+#action-buttons {
+    flex-wrap: wrap;
 }
 
 mat-card {
@@ -11,12 +11,5 @@ mat-card {
 }
 
 section {
-    margin: 16px 0;
-}
-
-mat-card-content {
-    .button-row {
-        display: flex;
-        gap: 16px;
-    }
+    margin-block: 16px;
 }

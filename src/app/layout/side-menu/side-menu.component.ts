@@ -4,7 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatTree, MatTreeModule } from '@angular/material/tree';
 import { RouterLink } from '@angular/router';
-import { UserModule } from 'src/app/interfaces';
+import { MenuModule } from 'src/app/interfaces';
 import { configuration } from 'src/app/services/config.provider';
 import { LayoutService } from '../layout.service';
 
@@ -56,7 +56,7 @@ export class SideMenuComponent {
   }
 }
 
-function toSideMenu(item: UserModule[], rte: string[] = []): SideMenuNode[] {
+function toSideMenu(item: MenuModule[], rte: string[] = []): SideMenuNode[] {
   return item.reduce((acc, userModule) => {
     const route = [...rte, userModule.route];
     const mItem: SideMenuNode = {
