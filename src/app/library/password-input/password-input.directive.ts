@@ -1,6 +1,6 @@
 import { Directive, inject, input, output } from '@angular/core';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
-import { filter } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import {
   PasswordDialogData,
   PasswordInputDialogComponent,
@@ -16,21 +16,21 @@ import {
 export class PasswordInputDirective {
   private dialog = inject(MatDialog);
 
-  minLength = input<number | null>(null, { alias: 'passwordMinimumLength' });
+  passwordMinimumLength = input<number>();
 
-  passwordEvent = output<string>({ alias: 'appPasswordChange' });
+  appPasswordChange = output<string>();
 
-  onClick() {
+  async onClick() {
     const config: MatDialogConfig<PasswordDialogData> = {
       data: {
-        minLength: this.minLength() || undefined,
+        minLength: this.passwordMinimumLength() || undefined,
       },
     };
 
-    this.dialog
-      .open(PasswordInputDialogComponent, config)
-      .afterClosed()
-      .pipe(filter((value) => value && typeof value === 'string'))
-      .subscribe((value) => this.passwordEvent.emit(value));
+    const dialogRef = this.dialog.open(PasswordInputDialogComponent, config);
+    const result = await firstValueFrom(dialogRef.afterClosed());
+    if (result && typeof result === 'string') {
+      this.appPasswordChange.emit(result);
+    }
   }
 }
