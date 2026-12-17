@@ -43,13 +43,13 @@ export const SavedJobFilterSchema = z
   .partial();
 export type SavedJobFilter = z.output<typeof SavedJobFilterSchema>;
 
-export const JobsUserPreferences = z.object({
+export const JobsUserPreferencesSchema = z.object({
   jobsProductionQuery: SavedJobsProductionFilterSchema,
   gmail: GmailUserSettings,
   quickCreateJob: QuickCreateJobSchema,
   jobListFilter: SavedJobFilterSchema.default({}),
 });
-export type JobsUserPreferences = z.infer<typeof JobsUserPreferences>;
+export type JobsUserPreferences = z.infer<typeof JobsUserPreferencesSchema>;
 
 export function defaultJobsUserPreferences(): JobsUserPreferences {
   return {

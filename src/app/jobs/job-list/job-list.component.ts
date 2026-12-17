@@ -2,7 +2,7 @@ import { AsyncPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { filter, map, Subject } from 'rxjs';
+import { filter, map, share } from 'rxjs';
 import { combineReload } from 'src/app/library/rxjs';
 import { DrawerButtonDirective } from 'src/app/library/side-button/drawer-button.directive';
 import { ViewSizeDirective } from 'src/app/library/view-size';
@@ -27,20 +27,16 @@ export class JobListComponent {
   #notifications$ = inject(NotificationsService)
     .wsMultiplex('jobs')
     .pipe(map(() => undefined));
-  #reload$ = new Subject<void>();
 
   protected filter$ = toObservable(this.#userPreferencesService.userPreferences).pipe(
     filter(Boolean),
     map((p) => p.jobListFilter),
+    share(),
   );
-  protected data$ = this.#jobListService.getUnwindedData(
-    combineReload(this.filter$, this.#notifications$, this.#reload$),
-  );
+  protected data$ = this.#jobListService.getUnwindedData(combineReload(this.filter$, this.#notifications$));
 
   protected activeProducts$ = inject(ProductsService).getProducts({ disabled: false });
   protected customers$ = inject(CustomersService).getCustomerList({ disabled: false });
-
-  highlited: string | null = null;
 
   onJobFilter(jobListFilter: JobFilter) {
     this.#userPreferencesService.patchUserPreferences({ jobListFilter });

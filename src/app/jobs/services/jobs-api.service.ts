@@ -3,7 +3,7 @@ import { inject, Service, Signal } from '@angular/core';
 import { isEqual } from 'lodash-es';
 import { map, Observable } from 'rxjs';
 import { getAppParams } from 'src/app/app-params';
-import { cacheable, httpFilter, httpResponseRequest, validateAsync, validatorFn } from 'src/app/library';
+import { cacheable, httpFilter, httpResponseRequest, rxValidator, validateAsync, validatorFn } from 'src/app/library';
 import { z } from 'zod';
 import {
   Job,
@@ -29,7 +29,7 @@ import {
   JobUpdate,
   JobUpdateSchema,
 } from '../interfaces';
-import { JobsUserPreferences } from '../interfaces/jobs-user-preferences';
+import { JobsUserPreferences, JobsUserPreferencesSchema } from '../interfaces/jobs-user-preferences';
 
 @Service()
 export class JobsApiService {
@@ -138,13 +138,11 @@ export class JobsApiService {
     return data$.pipe(map(validatorFn(JobsProductsTotalsSchema.array())));
   }
 
-  getUserPreferences(): Promise<JobsUserPreferences> {
-    const data$ = this.#http.get(this.#path + 'preferences/');
-    return validateAsync(JobsUserPreferences, data$);
+  getUserPreferences(): Observable<JobsUserPreferences> {
+    return this.#http.get(this.#path + 'preferences/').pipe(rxValidator(JobsUserPreferencesSchema));
   }
 
-  setUserPreferences(preferences: JobsUserPreferences): Promise<JobsUserPreferences> {
-    const data$ = this.#http.patch(this.#path + 'preferences/', preferences);
-    return validateAsync(JobsUserPreferences, data$);
+  setUserPreferences(preferences: JobsUserPreferences): Observable<JobsUserPreferences> {
+    return this.#http.patch(this.#path + 'preferences/', preferences).pipe(rxValidator(JobsUserPreferencesSchema));
   }
 }
