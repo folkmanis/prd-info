@@ -10,8 +10,8 @@ import {
 } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { COLORS } from 'src/app/interfaces';
+import { configuration } from 'src/app/services/config.provider';
 import { AddressPackage } from '../../interfaces/address-package';
-import { kastesPreferences } from '../../services/kastes-preferences.service';
 
 export interface KasteDialogData {
   addressPackage: AddressPackage;
@@ -30,5 +30,5 @@ export class KasteDialogComponent {
 
   colors = COLORS;
 
-  colorCodes = kastesPreferences('colors');
+  protected colorCodes = configuration('kastes', 'colors');
 }

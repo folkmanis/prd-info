@@ -1,7 +1,7 @@
 import { TitleCasePipe } from '@angular/common';
 import { Component, input } from '@angular/core';
 import { Colors, COLORS } from 'src/app/interfaces';
-import { kastesPreferences } from '../../services/kastes-preferences.service';
+import { configuration } from 'src/app/services/config.provider';
 
 @Component({
   selector: 'app-color-totals',
@@ -12,7 +12,7 @@ import { kastesPreferences } from '../../services/kastes-preferences.service';
 export class ColorTotalsComponent {
   colors = COLORS;
 
-  colorStyles = kastesPreferences('colors');
+  protected colorStyles = configuration('kastes', 'colors');
 
   colorTotals = input.required<Record<Colors, number> | null>();
 }

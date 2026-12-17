@@ -1,12 +1,11 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { isEqual } from 'lodash-es';
 import { CustomerList, ProductList } from 'src/app/interfaces';
 import { ScrollTopDirective } from 'src/app/library/scroll-to-top/scroll-top.directive';
 import { JobFilter } from '../interfaces';
-import { JobsUserPreferencesService } from '../services/jobs-user-preferences.service';
 import { JobsTableComponent } from './jobs-table/jobs-table.component';
 import { QuickCreateInputComponent } from './quick-create-input/quick-create-input.component';
 import { QuickCreateService } from './quick-create.service';
-import { isEqual } from 'lodash-es';
 
 const DEFAULT_FILTER = { limit: 100, jobStatus: [30] };
 
@@ -18,7 +17,8 @@ const DEFAULT_FILTER = { limit: 100, jobStatus: [30] };
   hostDirectives: [ScrollTopDirective],
 })
 export class QuickCreateComponent {
-  #preferences = inject(JobsUserPreferencesService).userPreferences;
+  readonly #service = inject(QuickCreateService);
+  #preferences = this.#service.userPreferences;
   #filter = linkedSignal<JobFilter | undefined>(
     () => {
       const customer = this.initialJob()?.customerName;
@@ -31,7 +31,7 @@ export class QuickCreateComponent {
     { equal: isEqual },
   );
 
-  protected jobs = inject(QuickCreateService).jobsResource(this.#filter);
+  protected jobs = this.#service.jobsResource(this.#filter);
 
   products = input.required<ProductList[]>();
   customers = input.required<CustomerList[]>();

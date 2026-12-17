@@ -6,8 +6,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { HideZeroPipe } from 'prd-cdk';
 import { COLORS } from 'src/app/interfaces';
+import { configuration } from 'src/app/services/config.provider';
 import { AddressPackage } from '../../interfaces/address-package';
-import { kastesPreferences } from '../../services/kastes-preferences.service';
 
 export interface LabelStatus {
   type: 'empty' | 'kaste' | 'none';
@@ -32,7 +32,7 @@ export class LabelsComponent {
 
   colors = COLORS;
 
-  colorCodes = kastesPreferences('colors');
+  protected colorCodes = configuration('kastes', 'colors');
 
   @Output() code = new EventEmitter<number>();
 

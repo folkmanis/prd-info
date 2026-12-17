@@ -25,7 +25,7 @@ import { Observable, filter, map } from 'rxjs';
 import { COLORS, Colors } from 'src/app/interfaces';
 import { Kaste, MAX_ITEMS_BOX, Veikals } from 'src/app/kastes/interfaces';
 import { InputDirective } from 'src/app/library/directives/input.directive';
-import { kastesPreferences } from '../../../services/kastes-preferences.service';
+import { configuration } from 'src/app/services/config.provider';
 import { VeikalsValidationErrors } from '../../services/veikals-validation-errors';
 
 type ColorsGroup = FormGroup<Record<Colors, FormControl<number>>>;
@@ -42,7 +42,7 @@ export class VeikalsEditComponent {
 
   boxTotals = boxTotals;
 
-  colorCodes = kastesPreferences('colors');
+  protected colorCodes = configuration('kastes', 'colors');
 
   colors = COLORS;
 

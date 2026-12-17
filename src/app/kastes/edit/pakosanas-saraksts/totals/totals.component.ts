@@ -1,8 +1,8 @@
 import { Component, computed, input } from '@angular/core';
-import { Veikals } from 'src/app/kastes/interfaces';
-import { kastesPreferences } from 'src/app/kastes/services/kastes-preferences.service';
 import { PlusSignPipe } from 'prd-cdk';
 import { colorTotalsFromVeikalsBoxs } from 'src/app/kastes/common/color-totals-from-veikali';
+import { Veikals } from 'src/app/kastes/interfaces';
+import { configuration } from 'src/app/services/config.provider';
 import { VeikalsValidationErrors } from '../../services/veikals-validation-errors';
 
 @Component({
@@ -12,7 +12,7 @@ import { VeikalsValidationErrors } from '../../services/veikals-validation-error
   imports: [PlusSignPipe],
 })
 export class TotalsComponent {
-  colors = kastesPreferences('colors');
+  protected colors = configuration('kastes', 'colors');
 
   veikals = input<Veikals | null>(null);
 

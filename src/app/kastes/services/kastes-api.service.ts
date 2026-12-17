@@ -7,6 +7,7 @@ import { KastesJob, KastesJobSchema } from 'src/app/jobs';
 import {
   KastesJobListSchema,
   KastesUserPreferences,
+  KastesUserPreferencesSchema,
   Veikals,
   VeikalsKaste,
   VeikalsUpload,
@@ -16,9 +17,7 @@ import { z } from 'zod';
 import { KastesJobList } from '../interfaces';
 import { AddressPackage } from '../interfaces/address-package';
 
-export const DEFAULT_USER_PREFERENCES: KastesUserPreferences = {
-  pasutijums: null,
-};
+export const DEFAULT_USER_PREFERENCES: KastesUserPreferences = {};
 
 const KastesJobFilterSchema = z
   .object({
@@ -52,8 +51,13 @@ export class KastesApiService {
     });
   }
 
+  getUserPreferences(): Observable<KastesUserPreferences> {
+    return this.http.get(this.path + 'preferences').pipe(rxValidator(KastesUserPreferencesSchema));
+  }
+
   setUserPreferences(prefs: Partial<KastesUserPreferences>): Observable<KastesUserPreferences> {
-    return this.http.patch<KastesUserPreferences>(this.path + 'preferences', prefs);
+    const data = KastesUserPreferencesSchema.encode(prefs);
+    return this.http.patch(this.path + 'preferences', data).pipe(rxValidator(KastesUserPreferencesSchema));
   }
 
   setCompleteState(

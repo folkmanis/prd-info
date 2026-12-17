@@ -1,8 +1,8 @@
 import { TitleCasePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { Colors, COLORS } from 'src/app/interfaces';
+import { configuration } from 'src/app/services/config.provider';
 import { totalsByColor } from '../../services/item-packing.utilities';
-import { kastesPreferences } from '../../services/kastes-preferences.service';
 
 type TotalsInput = Record<Colors, number> & {
   hasLabel: boolean;
@@ -18,7 +18,7 @@ type TotalsInput = Record<Colors, number> & {
 export class TotalsForSelectedSizeComponent {
   readonly colors = COLORS;
 
-  colorCodes = kastesPreferences('colors');
+  protected colorCodes = configuration('kastes', 'colors');
 
   packages = input.required<TotalsInput[]>();
 

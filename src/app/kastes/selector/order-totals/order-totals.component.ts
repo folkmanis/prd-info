@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { Colors, COLORS } from 'src/app/interfaces';
+import { configuration } from 'src/app/services/config.provider';
 import { totalsByColor, totalsBySize } from '../../services/item-packing.utilities';
-import { kastesPreferences } from '../../services/kastes-preferences.service';
 
 type OrderTotalsInput = Record<Colors, number> & {
   total: number;
@@ -16,7 +16,7 @@ type OrderTotalsInput = Record<Colors, number> & {
 export class OrderTotalsComponent {
   colors = COLORS;
 
-  colorCodes = kastesPreferences('colors');
+  protected colorCodes = configuration('kastes', 'colors');
 
   packages = input.required<OrderTotalsInput[]>();
 

@@ -1,13 +1,13 @@
-import { computed, effect, inject, Service, Signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { computed, inject, Service, Signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { get } from 'lodash-es';
-import { Observable, tap } from 'rxjs';
-import { KastesSettings } from 'src/app/interfaces';
-import { configuration } from 'src/app/services/config.provider';
+import { catchError, firstValueFrom, Observable, of, switchMap } from 'rxjs';
+import { LoginService } from 'src/app/login';
 import { KastesUserPreferences } from '../interfaces';
-import { DEFAULT_USER_PREFERENCES, KastesApiService } from './kastes-api.service';
+import { KastesApiService } from './kastes-api.service';
 
-type P = KastesUserPreferences & KastesSettings;
-// KastesPreferencesService['preferences$'] extends Observable<infer K> ? K : never;
+type P = KastesUserPreferences;
 
 export function kastesPreferences(): Signal<P>;
 export function kastesPreferences<K1 extends keyof P>(k1: K1): Signal<P[K1]>;
@@ -20,33 +20,38 @@ export function kastesPreferences(...path: string[]): Signal<unknown> {
   });
 }
 
+const DEFAULT_USER_PREFERENCES: KastesUserPreferences = {};
+
 @Service()
 export class KastesPreferencesService {
-  private api = inject(KastesApiService);
+  #api = inject(KastesApiService);
+  #login = inject(LoginService);
 
-  private kastesSystemPreferences = configuration('kastes');
-
-  private userPreferencesResource = this.api.userPreferencesResource();
-
-  constructor() {
-    effect((onCleanup) => {
-      const err = this.userPreferencesResource.error();
-      if (err && 'status' in err && err.status === 404) {
-        const subs = this.updateUserPreferences(DEFAULT_USER_PREFERENCES).subscribe();
-        onCleanup(() => subs?.unsubscribe());
-      }
-    });
-  }
-
-  preferences = computed(() => {
-    const sys = this.kastesSystemPreferences();
-    const usr = this.userPreferencesResource.value();
-    return { ...sys, ...usr };
+  #kastesUserPreferences$ = this.#login.user$.pipe(
+    switchMap((user) => (user ? this.#api.getUserPreferences() : of(undefined))),
+    catchError((err) => this.#setDefaultPreferences(err)),
+  );
+  #userPreferencesResource = rxResource({
+    stream: () => this.#kastesUserPreferences$,
   });
 
-  updateUserPreferences(prefs: Partial<KastesUserPreferences>): Observable<KastesUserPreferences> {
-    return this.api
-      .setUserPreferences(prefs)
-      .pipe(tap((newPreferences) => this.userPreferencesResource.set(newPreferences)));
+  preferences = computed(() =>
+    this.#userPreferencesResource.hasValue() ? this.#userPreferencesResource.value() : undefined,
+  );
+
+  async updateUserPreferences(update: Partial<KastesUserPreferences>): Promise<void> {
+    if (this.#userPreferencesResource.hasValue() === false) {
+      return;
+    }
+    const oldValue = this.#userPreferencesResource.value();
+    const updated = await firstValueFrom(this.#api.setUserPreferences({ ...oldValue, ...update }));
+    this.#userPreferencesResource.set(updated);
+  }
+
+  #setDefaultPreferences(err: unknown): Observable<KastesUserPreferences> {
+    if (err instanceof HttpErrorResponse && err.status === 404) {
+      return this.#api.setUserPreferences(DEFAULT_USER_PREFERENCES);
+    }
+    throw err;
   }
 }

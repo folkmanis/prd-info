@@ -14,6 +14,7 @@ import { kastesPreferences } from '../../services/kastes-preferences.service';
 import { VeikalsValidationErrors } from '../services/veikals-validation-errors';
 import { TotalsComponent } from './totals/totals.component';
 import { VeikalsEditComponent } from './veikals-edit/veikals-edit.component';
+import { configuration } from 'src/app/services/config.provider';
 
 @Component({
   selector: 'app-pakosanas-saraksts',
@@ -33,7 +34,7 @@ import { VeikalsEditComponent } from './veikals-edit/veikals-edit.component';
   ],
 })
 export class PakosanasSarakstsComponent {
-  colorCodes = kastesPreferences('colors');
+  protected colorCodes = configuration('kastes', 'colors');
 
   dataSource$ = new BehaviorSubject<Veikals[]>([]);
 

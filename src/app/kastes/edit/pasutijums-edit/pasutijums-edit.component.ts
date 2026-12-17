@@ -71,9 +71,9 @@ export class PasutijumsEditComponent {
     this.pasutijumiService.updateOrderVeikals(veikals).subscribe((veik) => this.veikalsUpdate$.next(veik));
   }
 
-  onSetAsActive() {
+  async onSetAsActive() {
     const pasutijums = this.jobId();
-    this.preferencesService.updateUserPreferences({ pasutijums }).subscribe();
+    await this.preferencesService.updateUserPreferences({ pasutijums });
   }
 
   async onDeleteVeikali() {

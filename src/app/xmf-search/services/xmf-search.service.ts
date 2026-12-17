@@ -5,20 +5,23 @@ import { XmfUserPreferences } from '../interfaces';
 import { isEqual } from 'lodash-es';
 import { notNullOrThrow } from 'src/app/library';
 import { HttpErrorResponse } from '@angular/common/http';
+import { LoginService } from 'src/app/login';
 
 const DEFAULT_XMF_USER_PREFERENCES: XmfUserPreferences = { customers: [] };
 
 @Service()
 export class XmfSearchService {
   #api = inject(XmfArchiveApiService);
+  #login = inject(LoginService);
 
   getXmfCustomers(): Observable<string[]> {
     return this.#api.getXmfCustomers();
   }
 
-  #preferencesResource = resource<XmfUserPreferences, void>({
-    loader: () => {
-      return this.getUserPreferences();
+  #preferencesResource = resource({
+    params: () => ({ user: this.#login.user() }),
+    loader: async ({ params: { user } }) => {
+      return user ? this.getUserPreferences() : undefined;
     },
     equal: isEqual,
   });

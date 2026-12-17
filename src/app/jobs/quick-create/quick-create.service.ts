@@ -11,6 +11,8 @@ export class QuickCreateService {
   #jobService = inject(JobService);
   #preferencesService = inject(JobsUserPreferencesService);
 
+  userPreferences = this.#preferencesService.userPreferences;
+
   productResource(id: Signal<string | undefined>) {
     return this.#productsService.getProductResource(id);
   }
@@ -30,7 +32,7 @@ export class QuickCreateService {
   }
 
   async #updatePreferences(job: JobCreate) {
-    const preferences = this.#preferencesService.userPreferences();
+    const preferences = this.userPreferences();
     assertNotNull(preferences);
     const {
       quickCreateJob: { customerName, productName },

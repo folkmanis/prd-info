@@ -5,8 +5,8 @@ import { MatTableModule } from '@angular/material/table';
 import { HideZeroPipe } from 'prd-cdk';
 import { COLORS } from 'src/app/interfaces';
 import { ScrollTopDirective } from 'src/app/library/scroll-to-top/scroll-top.directive';
+import { configuration } from 'src/app/services/config.provider';
 import { AddressPackage } from '../../interfaces/address-package';
-import { kastesPreferences } from '../../services/kastes-preferences.service';
 import { RowIdDirective } from './row-id.directive';
 
 const COLUMNS = ['label', 'kods', 'adrese'];
@@ -36,7 +36,7 @@ export class TabulaComponent {
 
   selectedChange = output<AddressPackage | undefined>();
 
-  colorCodes = kastesPreferences('colors');
+  protected colorCodes = configuration('kastes', 'colors');
 
   displayedColumns: string[] = [...COLUMNS, ...COLORS.map((color) => 'item-' + color)];
 

@@ -82,7 +82,7 @@ export class UploadComponent {
     const uploadData = addOrderId(adreses, orderId);
     const affectedRows = await firstValueFrom(this.pasutijumiService.addKastes(uploadData));
 
-    await firstValueFrom(this.preferences.updateUserPreferences({ pasutijums: orderId }));
+    await this.preferences.updateUserPreferences({ pasutijums: orderId });
 
     this.matDialog.open(EndDialogComponent, { data: affectedRows });
 
